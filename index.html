@@ -149,7 +149,7 @@
     .card-title { font-size: 0.96rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
 
     /* ==========================================================================
-       4. TAB 1: DASHBOARD TỔNG QUAN (EXECUTIVE OVERVIEW)
+       4. TAB 1: DASHBOARD TỔNG QUAN
        ========================================================================== */
     .overview-hero {
       background: linear-gradient(135deg, var(--accent), var(--map-blue));
@@ -173,16 +173,13 @@
       font-weight: 800; font-size: 0.95rem;
     }
 
-    .kpi-grid-4 {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px;
-    }
-
+    .kpi-grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
     .kpi-box {
       background: var(--bg-surface); border: 1px solid var(--border);
       border-radius: var(--radius-md); padding: 12px;
     }
     .kpi-box .lbl { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-bottom: 3px; }
-    .kpi-box .val { font-size: 1.15rem; font-weight: 800; font-family: var(--font-mono); }
+    .kpi-box .val { font-size: 1.1rem; font-weight: 800; font-family: var(--font-mono); }
 
     .bar-row { margin-bottom: 10px; }
     .bar-row:last-child { margin-bottom: 0; }
@@ -190,14 +187,8 @@
     .bar-track { height: 9px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.4s ease; }
 
-    .cat-pills { display: flex; flex-wrap: wrap; gap: 7px; }
-    .cat-badge {
-      padding: 6px 10px; border-radius: 99px; background: var(--bg-subtle);
-      font-size: 0.78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
-    }
-
     /* ==========================================================================
-       5. TAB 2: CO-PILOT HÀNH TRÌNH (FOCUS MODE + WAKE LOCK + TIMER + DELAY)
+       5. TAB 2: CO-PILOT HÀNH TRÌNH
        ========================================================================== */
     .hero-nav-card {
       background: var(--bg-surface);
@@ -208,21 +199,14 @@
       box-shadow: 0 10px 26px -6px rgba(0,0,0,0.09);
     }
 
-    .live-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
-    }
-
+    .live-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .live-tag {
       display: inline-flex; align-items: center; gap: 6px;
       font-size: 0.74rem; font-weight: 800; text-transform: uppercase;
       padding: 5px 10px; border-radius: 99px;
       background: var(--accent-soft); color: var(--accent);
     }
-
-    .blink-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
-      animation: blink 1.4s infinite;
-    }
+    .blink-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.4s infinite; }
     @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
 
     .wake-btn {
@@ -232,7 +216,6 @@
     .wake-btn.on { background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: var(--success); }
 
     .hero-dest { font-size: 1.32rem; font-weight: 800; line-height: 1.28; margin-bottom: 10px; }
-
     .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .mini-stat { background: var(--bg-subtle); padding: 8px 10px; border-radius: var(--radius-md); }
     .mini-stat span { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
@@ -242,12 +225,10 @@
       background: var(--bg-subtle); border-left: 4px solid var(--accent);
       padding: 10px 12px; border-radius: var(--radius-md); font-size: 0.86rem; margin-bottom: 10px;
     }
-
     .note-box {
       background: rgba(124, 58, 237, 0.1); border-left: 4px solid var(--purple);
       padding: 9px 12px; border-radius: var(--radius-md); font-size: 0.82rem; margin-bottom: 10px;
     }
-
     .fuel-banner {
       padding: 9px 12px; border-radius: var(--radius-md);
       background: rgba(217, 119, 6, 0.14); color: var(--warning);
@@ -270,6 +251,7 @@
     .btn-success { background: var(--success); color: #fff; }
     .btn-subtle { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
     .btn-danger { background: rgba(220, 38, 38, 0.14); color: var(--danger); }
+    .btn-danger-solid { background: var(--danger); color: #fff; }
     .btn-sm { min-height: 38px; padding: 0 11px; font-size: 0.8rem; }
 
     .mobile-input {
@@ -329,6 +311,13 @@
       text-align: center; font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
     .option-tile.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    /* SOS Contact Item */
+    .sos-contact-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 10px; border-radius: var(--radius-md); background: var(--bg-subtle);
+      margin-bottom: 7px;
+    }
 
     /* ==========================================================================
        9. BOTTOM THUMB DOCK + 4-TAB NAVIGATION
@@ -394,7 +383,7 @@
   <div id="toast" class="toast"></div>
 
   <!-- ==========================================================================
-       TAB 1: TỔNG QUAN CHUYẾN ĐI (EXECUTIVE DASHBOARD)
+       TAB 1: TỔNG QUAN CHUYẾN ĐI
        ========================================================================== -->
   <section id="view-dash" class="view-section active">
     <div id="dashboardContent"></div>
@@ -585,28 +574,43 @@
   </div>
 
   <!-- ==========================================================================
-       BOTTOM SHEET 3: SOS & KHẨN CẤP TRÊN ĐƯỜNG PHƯỢT
+       BOTTOM SHEET 3: SOS & GỬI SMS TỌA ĐỘ HÀNG LOẠT (KHÔNG CẦN 4G)
        ========================================================================== -->
   <div class="sheet-backdrop" id="sosSheet">
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 style="font-size:1.05rem; color:var(--danger);">🆘 Trợ giúp khẩn cấp & Sinh tồn</h3>
+        <h3 style="font-size:1.05rem; color:var(--danger);">🆘 SOS & Gửi SMS Tọa Độ Hàng Loạt</h3>
         <button class="btn btn-subtle btn-sm" onclick="closeSheet('sosSheet')">✕</button>
       </div>
-      <div class="row-3" style="margin-bottom:12px;">
+
+      <!-- Gọi khẩn cấp toàn quốc -->
+      <div class="row-3" style="margin-bottom:14px;">
         <a href="tel:113" class="btn btn-danger btn-sm">📞 113 CSGT</a>
         <a href="tel:115" class="btn btn-danger btn-sm">🚑 115 Cấp cứu</a>
         <a href="tel:114" class="btn btn-danger btn-sm">🚒 114 Cứu nạn</a>
       </div>
+
+      <!-- Danh sách SĐT nhận SMS khẩn cấp -->
       <div class="field-group">
-        <label>Số điện thoại khẩn cấp cá nhân (Người thân / Nhà nghỉ / Cứu hộ xe)</label>
-        <div style="display:flex; gap:8px;">
-          <input type="tel" id="sosPhoneInput" class="mobile-input" placeholder="Nhập SĐT..." onchange="saveSosPhone(this.value)">
-          <a id="sosCallLink" href="tel:" class="btn btn-success btn-sm" style="white-space:nowrap;">📞 Gọi ngay</a>
+        <label>Danh sách SĐT nhận SMS tọa độ (Người đi cùng, Gia đình, Cứu hộ)</label>
+        <div id="sosContactsList" style="margin-bottom:8px;"></div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input type="text" id="sosNewName" class="mobile-input" placeholder="Tên (VD: Bạn đi cùng)" style="flex:1;">
+          <input type="tel" id="sosNewPhone" class="mobile-input" placeholder="Số ĐT..." style="flex:1;">
+          <button type="button" class="btn btn-subtle btn-sm" onclick="addSosContact()">＋ Thêm</button>
         </div>
       </div>
-      <button class="btn btn-primary" style="width:100%; margin-top:6px;" onclick="copyGpsLocation()">📍 Lấy & Copy tọa độ GPS hiện tại (Gửi Zalo)</button>
+
+      <!-- Nút gửi SMS hàng loạt -->
+      <button class="btn btn-danger-solid" style="width:100%; margin-top:4px;" onclick="sendBulkSmsGps()">
+        📩 Gửi SMS tọa độ tới tất cả SĐT đã lưu (Không cần 4G)
+      </button>
+
+      <button class="btn btn-subtle btn-sm" style="width:100%; margin-top:8px;" onclick="copyGpsLocation()">
+        📋 Chỉ lấy & Copy tọa độ GPS (Dự phòng)
+      </button>
+
       <p id="gpsStatusText" style="font-size:0.78rem; color:var(--text-muted); margin-top:8px; text-align:center;"></p>
     </div>
   </div>
@@ -759,10 +763,10 @@
     /* ==========================================================================
        STATE MANAGEMENT
        ========================================================================== */
-    const KEY_STATE = 'phuotnav_pro_v2';
-    const KEY_PREFS = 'phuotnav_prefs_v2';
+    const KEY_STATE = 'phuotnav_pro_v3';
+    const KEY_PREFS = 'phuotnav_prefs_v3';
 
-    let appState = { activeTripId: 'trip_dalat_2026', sosPhone: '', trips: {} };
+    let appState = { activeTripId: 'trip_dalat_2026', sosContacts: [], trips: {} };
     let userPrefs = { theme: 'light', motion: 'full', hand: 'right', scale: 'normal' };
     let currentTab = 'dash';
     let selectedDay = 'ALL';
@@ -781,10 +785,14 @@
         if (s && s.trips && Object.keys(s.trips).length > 0) appState = s;
       } catch (e) {}
 
+      if (!Array.isArray(appState.sosContacts)) {
+        appState.sosContacts = [];
+      }
+
       if (Object.keys(appState.trips).length === 0) {
         appState = {
           activeTripId: 'trip_dalat_2026',
-          sosPhone: '',
+          sosContacts: [],
           trips: {
             'trip_dalat_2026': {
               id: 'trip_dalat_2026',
@@ -798,8 +806,7 @@
         };
         saveState();
       }
-      document.getElementById('sosPhoneInput').value = appState.sosPhone || '';
-      document.getElementById('sosCallLink').href = `tel:${appState.sosPhone || ''}`;
+      renderSosContacts();
       renderAll();
     }
 
@@ -810,6 +817,108 @@
       if (!t.packlist) t.packlist = JSON.parse(JSON.stringify(DEFAULT_PACKLIST));
       if (!t.groupSize) t.groupSize = 2;
       return t;
+    }
+
+    /* ==========================================================================
+       SOS CONTACTS & BULK SMS GPS (KHÔNG CẦN 4G)
+       ========================================================================== */
+    function renderSosContacts() {
+      const listEl = document.getElementById('sosContactsList');
+      if (!listEl) return;
+      if (!appState.sosContacts.length) {
+        listEl.innerHTML = `<div style="font-size:0.78rem; color:var(--text-muted); padding:6px 0;">Chưa có SĐT nào. Hãy thêm số người đi cùng hoặc người thân bên dưới.</div>`;
+        return;
+      }
+      listEl.innerHTML = appState.sosContacts.map(c => `
+        <div class="sos-contact-row">
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:800; font-size:0.84rem;">${esc(c.name)}</div>
+            <div style="font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted);">${esc(c.phone)}</div>
+          </div>
+          <a href="tel:${esc(c.phone)}" class="btn btn-success btn-sm" style="min-height:32px; padding:0 9px; font-size:0.75rem;">📞 Gọi</a>
+          <button type="button" onclick="removeSosContact('${c.id}')" style="border:none; background:none; color:var(--danger); font-weight:800; padding:4px 6px; cursor:pointer;">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addSosContact() {
+      const name = document.getElementById('sosNewName').value.trim() || 'Người thân';
+      const phone = document.getElementById('sosNewPhone').value.replace(/\s+/g, '').trim();
+      if (!phone || phone.length < 8) {
+        showToast('⚠️ Vui lòng nhập SĐT hợp lệ');
+        return;
+      }
+      appState.sosContacts.push({ id: 'sos_' + Date.now(), name, phone });
+      document.getElementById('sosNewName').value = '';
+      document.getElementById('sosNewPhone').value = '';
+      saveState();
+      renderSosContacts();
+      showToast(`✅ Đã thêm ${name}`);
+    }
+
+    function removeSosContact(id) {
+      appState.sosContacts = appState.sosContacts.filter(c => c.id !== id);
+      saveState();
+      renderSosContacts();
+    }
+
+    function sendBulkSmsGps() {
+      const stEl = document.getElementById('gpsStatusText');
+      if (!appState.sosContacts.length) {
+        showToast('⚠️ Bạn chưa thêm SĐT nhận SMS nào!');
+        return;
+      }
+
+      const phones = appState.sosContacts.map(c => c.phone).join(',');
+      const trip = getTrip();
+      const active = trip.steps.find(s => s.trangThai === 'đang đi') || trip.steps.find(s => s.trangThai === 'chưa đi');
+      const stepContext = active ? ` (Chang: ${active.diemDen})` : '';
+
+      const triggerSmsApp = (mapUrl) => {
+        const msg = `[KHAN CAP] Xe toi dang gap su co tai vi tri nay${stepContext}: ${mapUrl}`;
+        // Xử lý chuẩn URI SMS tương thích cả iOS (&body=) và Android (?body=)
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const sep = isIOS ? '&' : '?';
+        const smsUri = `sms:${phones}${sep}body=${encodeURIComponent(msg)}`;
+        stEl.textContent = `Đang mở ứng dụng Tin nhắn cho ${appState.sosContacts.length} số...`;
+        window.location.href = smsUri;
+      };
+
+      if (!navigator.geolocation) {
+        triggerSmsApp(active ? getMapUrl(active) : 'Khong lay duoc GPS');
+        return;
+      }
+
+      stEl.textContent = '🛰️ Đang khóa tọa độ vệ tinh GPS...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const link = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+          triggerSmsApp(link);
+        },
+        () => {
+          // Fallback nếu người dùng chưa cấp quyền GPS: vẫn gửi kèm địa chỉ chặng hiện tại
+          const fallbackLoc = active ? `${active.diemDen} - ${active.diaChi}` : 'Chua bat quyen GPS';
+          triggerSmsApp(fallbackLoc);
+        },
+        { enableHighAccuracy: true, timeout: 6000 }
+      );
+    }
+
+    function copyGpsLocation() {
+      const stEl = document.getElementById('gpsStatusText');
+      if (!navigator.geolocation) {
+        stEl.textContent = 'Thiết bị không hỗ trợ định vị GPS.';
+        return;
+      }
+      stEl.textContent = 'Đang lấy tọa độ vệ tinh...';
+      navigator.geolocation.getCurrentPosition(pos => {
+        const link = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
+        navigator.clipboard?.writeText(link);
+        stEl.textContent = `Đã copy link vị trí: ${link}`;
+        showToast('📍 Đã copy tọa độ GPS!');
+      }, () => {
+        stEl.textContent = 'Vui lòng bật quyền Vị trí (Location) cho trình duyệt.';
+      });
     }
 
     /* ==========================================================================
@@ -959,7 +1068,6 @@
       }
     }
 
-    // Dời lịch các chặng phía sau trong ngày khi bị trễ thực tế
     function shiftRemainingSchedule(minutes) {
       const trip = getTrip();
       const activeIdx = trip.steps.findIndex(s => s.trangThai === 'đang đi');
@@ -1010,7 +1118,6 @@
       renderThumbBar();
     }
 
-    /* 1. RENDER TAB TỔNG QUAN (DASHBOARD) */
     function renderDashboardTab() {
       const trip = getTrip();
       const steps = trip.steps;
@@ -1095,13 +1202,12 @@
           </div>
           <div class="row-2">
             <button class="btn btn-subtle btn-sm" onclick="switchTab('more')">💸 Ghi chi tiêu nhanh</button>
-            <button class="btn btn-subtle btn-sm" onclick="switchTab('more')">🎒 Checklist hành trang</button>
+            <button class="btn btn-subtle btn-sm" onclick="openSheet('sosSheet')">🆘 Cài SĐT gửi SMS</button>
           </div>
         </div>
       `;
     }
 
-    /* 2. RENDER TAB HÀNH TRÌNH (FOCUS CO-PILOT) */
     function renderFocusTab() {
       const trip = getTrip();
       const active = trip.steps.find(s => s.trangThai === 'đang đi');
@@ -1197,7 +1303,6 @@
       }
     }
 
-    /* 3. RENDER TAB LỊCH TRÌNH */
     function renderPlanTab() {
       const trip = getTrip();
       const days = ['ALL', ...new Set(trip.steps.map(s => s.day).filter(Boolean))];
@@ -1251,7 +1356,6 @@
       }).join('');
     }
 
-    /* 4. RENDER TAB TIỆN ÍCH (SỔ CHI TIÊU + CHECKLIST) */
     function getTotalSpent(trip) {
       const stepSpent = trip.steps.reduce((a, s) => a + (+s.thucTe || 0), 0);
       const ledgerSpent = (trip.expenses || []).reduce((a, e) => a + (+e.amount || 0), 0);
@@ -1350,9 +1454,6 @@
       renderMoreTab();
     }
 
-    /* ==========================================================================
-       THUMB BAR & SOS GPS
-       ========================================================================== */
     function renderThumbBar() {
       const bar = document.getElementById('thumbActionBar');
       const active = getTrip().steps.find(s => s.trangThai === 'đang đi');
@@ -1372,29 +1473,6 @@
           <button class="btn btn-primary" style="width:100%;" onclick="startJourneyFlow()">🚀 Bắt đầu hành trình</button>
         `;
       }
-    }
-
-    function saveSosPhone(val) {
-      appState.sosPhone = val.trim();
-      document.getElementById('sosCallLink').href = `tel:${appState.sosPhone}`;
-      saveState();
-    }
-
-    function copyGpsLocation() {
-      const stEl = document.getElementById('gpsStatusText');
-      if (!navigator.geolocation) {
-        stEl.textContent = 'Thiết bị không hỗ trợ định vị GPS.';
-        return;
-      }
-      stEl.textContent = 'Đang lấy tọa độ vệ tinh...';
-      navigator.geolocation.getCurrentPosition(pos => {
-        const link = `https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
-        navigator.clipboard?.writeText(link);
-        stEl.textContent = `Đã copy link vị trí: ${link}`;
-        showToast('📍 Đã copy tọa độ GPS vào bộ nhớ tạm!');
-      }, () => {
-        stEl.textContent = 'Vui lòng bật quyền Vị trí (Location) cho trình duyệt.';
-      });
     }
 
     /* ==========================================================================
