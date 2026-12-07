@@ -718,6 +718,20 @@
   .hs::-webkit-scrollbar-thumb,.day-scroll::-webkit-scrollbar-thumb,.cat-scroll::-webkit-scrollbar-thumb,.segnav::-webkit-scrollbar-thumb{background:var(--border);border-radius:9px}
 }
 </style>
+<style>
+/* v7.2: chống tràn ngang trên màn hình hẹp */
+html,body{overflow-x:clip;max-width:100%}
+.view-section{min-width:0;width:100%}
+.tr{grid-template-columns:48px 18px minmax(0,1fr);gap:0 4px}
+.tr-card,.tr-main,.tr-head,.tr-more{min-width:0}
+.tr-card{max-width:100%}
+.tr-title,.tr-more{overflow-wrap:anywhere}
+.tr-acts .btn{min-width:0;flex:1 1 calc(50% - 6px)}
+.dh{gap:8px}.dh b{min-width:0;overflow-wrap:anywhere}
+.hx,.money,.cockpit-hud,.card{max-width:100%;min-width:0}
+.dest,.hx-lbl,.nc-t{overflow-wrap:anywhere}
+@media (max-width:380px){.tr{grid-template-columns:42px 16px minmax(0,1fr)}.tr-time b{font-size:.85rem}.hx-num{font-size:4rem}}
+</style>
 </head>
 <body data-theme="light" data-motion="full" data-hand="right" data-scale="normal">
 
