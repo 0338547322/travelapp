@@ -547,12 +547,14 @@ function recenterNavMap() {
 
 function toggleExpandNavMap() {
   mapExpanded = !mapExpanded;
-  const box = document.getElementById('dailyMiniMapContainer');
+  const card = document.getElementById('miniMapCard');
   const btn = document.getElementById('expandMapBtn');
-  if (box) box.classList.toggle('expanded', mapExpanded);
-  if (btn) btn.textContent = mapExpanded ? 'Thu nhỏ' : 'Mở rộng';
+  const hud = document.getElementById('fullscreenMapHud');
+  if (card) card.classList.toggle('is-fullscreen', mapExpanded);
+  if (hud) hud.style.display = mapExpanded ? 'flex' : 'none';
+  if (btn) btn.textContent = mapExpanded ? 'Thu nhỏ' : '⛶ Toàn cảnh';
   if (navMap) {
-    setTimeout(() => navMap.resize(), 260);
+    setTimeout(() => navMap.resize(), 120);
   }
 }
 
@@ -840,6 +842,7 @@ function toggleDailySim() {
     if (!dailyStartRoadName) dailyStartRoadName = pt.roadName;
     if (dailyCurrentSpeed > dailyMaxSpeed) dailyMaxSpeed = dailyCurrentSpeed;
     document.getElementById('dailySpeedNum').textContent = dailyCurrentSpeed;
+    const _fmhS = document.getElementById('fmhSpeedNum'); if (_fmhS) _fmhS.textContent = dailyCurrentSpeed;
     document.getElementById('dailyDistVal').textContent = dailyDistanceKm.toFixed(1) + ' km';
     document.getElementById('dailyMaxReachedVal').textContent = dailyMaxSpeed + ' km/h';
 
@@ -915,32 +918,42 @@ function renderRadarUI(st, cfg) {
     cluster.classList.add('state-warn');
   }
 
+  // Update Fullscreen Map Floating HUD
+  const fmhSpd = document.getElementById('fmhSpeedNum');
+  const fmhMax = document.getElementById('fmhMaxNum');
+  const fmhAlert = document.getElementById('fmhAlertPill');
+  if (fmhSpd) fmhSpd.textContent = dailyCurrentSpeed;
+  if (fmhMax) fmhMax.textContent = st.maxSpeed || '--';
+
+  // 1. Camera card
   const camCard = document.getElementById('cameraAlertCard');
   if (st.nearestCamera) {
     camCard.classList.add('is-cam-active');
     document.getElementById('camIcon').textContent = st.nearestCamera.isUserPin ? '📌' : '🚨';
-    document.getElementById('camTitle').textContent = `CẢNH BÁO CAMERA CÁCH ${st.nearestCamera.distMeters}M (Tối đa ${st.nearestCamera.limit} km/h)`;
+    document.getElementById('camTitle').textContent = `Cách ${st.nearestCamera.distMeters}m (${st.nearestCamera.limit} km/h)`;
     document.getElementById('camSub').textContent = st.nearestCamera.name;
   } else {
     camCard.classList.remove('is-cam-active');
     document.getElementById('camIcon').textContent = '📷';
-    document.getElementById('camTitle').textContent = 'Quét Camera phạt nguội & Máy bắn tốc độ';
-    document.getElementById('camSub').textContent = `An toàn — Không có camera trong ${cfg.alertDistMeters}m phía trước`;
+    document.getElementById('camTitle').textContent = 'An toàn';
+    document.getElementById('camSub').textContent = `Không cam ${cfg.alertDistMeters}m`;
   }
 
+  // 2. Upcoming speed change card
   const upCard = document.getElementById('upcomingSpeedCard');
   if (st.upcomingSpeedLimit) {
     upCard.classList.add('is-upcoming-active');
     document.getElementById('upSpeedIcon').textContent = '⚠️';
-    document.getElementById('upSpeedTitle').textContent = `Giảm còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m)`;
+    document.getElementById('upSpeedTitle').textContent = `Còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m)`;
     document.getElementById('upSpeedSub').textContent = st.upcomingSpeedLimit.roadName;
   } else {
     upCard.classList.remove('is-upcoming-active');
     document.getElementById('upSpeedIcon').textContent = '🛣️';
-    document.getElementById('upSpeedTitle').textContent = 'Tốc độ phía trước';
-    document.getElementById('upSpeedSub').textContent = 'Giữ nguyên giới hạn';
+    document.getElementById('upSpeedTitle').textContent = 'Giữ nguyên';
+    document.getElementById('upSpeedSub').textContent = 'Không giảm tốc';
   }
 
+  // 3. OSM Road Hazard Card
   const hazCard = document.getElementById('roadHazardCard');
   if (st.nearestHazard) {
     hazCard.classList.add('is-upcoming-active');
@@ -951,8 +964,50 @@ function renderRadarUI(st, cfg) {
   } else {
     hazCard.classList.remove('is-upcoming-active');
     document.getElementById('hazardIcon').textContent = '🛡️';
-    document.getElementById('hazardTitle').textContent = 'An toàn tuyến đường';
-    document.getElementById('hazardSub').textContent = 'Không có đường sắt / cua gấp';
+    document.getElementById('hazardTitle').textContent = 'Thông thoáng';
+    document.getElementById('hazardSub').textContent = 'Không cua gấp/tàu';
+  }
+
+  // Sticky Top Urgent Banner (Always visible at top of mobile screen during active alerts!)
+  const pub = document.getElementById('pinnedUrgentBanner');
+  if (pub) {
+    if (st.maxSpeed > 0 && dailyCurrentSpeed > st.maxSpeed) {
+      pub.style.display = 'flex';
+      pub.classList.remove('is-amber');
+      document.getElementById('pubIcon').textContent = '🚨';
+      document.getElementById('pubTitle').textContent = `VƯỢT TỐC ĐỘ! ${dailyCurrentSpeed} / ${st.maxSpeed} KM/H`;
+      document.getElementById('pubSub').textContent = `Giảm ga ngay trên ${st.roadName}`;
+      document.getElementById('pubBadge').textContent = st.maxSpeed;
+      if (fmhAlert) { fmhAlert.textContent = `🚨 Vượt tốc độ ${dailyCurrentSpeed}/${st.maxSpeed} km/h!`; fmhAlert.classList.add('is-urgent'); }
+    } else if (st.nearestCamera) {
+      pub.style.display = 'flex';
+      pub.classList.remove('is-amber');
+      document.getElementById('pubIcon').textContent = st.nearestCamera.isUserPin ? '📌' : '📷';
+      document.getElementById('pubTitle').textContent = `CAMERA PHẠT NGUỘI CÁCH ${st.nearestCamera.distMeters}M`;
+      document.getElementById('pubSub').textContent = st.nearestCamera.name;
+      document.getElementById('pubBadge').textContent = st.nearestCamera.limit;
+      if (fmhAlert) { fmhAlert.textContent = `📷 Camera cách ${st.nearestCamera.distMeters}m (Max ${st.nearestCamera.limit})`; fmhAlert.classList.add('is-urgent'); }
+    } else if (st.upcomingSpeedLimit) {
+      pub.style.display = 'flex';
+      pub.classList.add('is-amber');
+      document.getElementById('pubIcon').textContent = '⚠️';
+      document.getElementById('pubTitle').textContent = `SẮP GIẢM TỐC ĐỘ CÒN ${st.upcomingSpeedLimit.maxSpeed} KM/H (${st.upcomingSpeedLimit.distMeters}M)`;
+      document.getElementById('pubSub').textContent = st.upcomingSpeedLimit.roadName;
+      document.getElementById('pubBadge').textContent = st.upcomingSpeedLimit.maxSpeed;
+      if (fmhAlert) { fmhAlert.textContent = `⚠️ Còn ${st.upcomingSpeedLimit.maxSpeed} km/h sau ${st.upcomingSpeedLimit.distMeters}m`; fmhAlert.classList.add('is-urgent'); }
+    } else if (st.nearestHazard) {
+      pub.style.display = 'flex';
+      pub.classList.add('is-amber');
+      const hIco = { railway: '🚂', school: '🏫', curve: '↩️' };
+      document.getElementById('pubIcon').textContent = hIco[st.nearestHazard.kind] || '⚠️';
+      document.getElementById('pubTitle').textContent = `CHÚ Ý PHÍA TRƯỚC ${st.nearestHazard.distMeters}M`;
+      document.getElementById('pubSub').textContent = st.nearestHazard.title;
+      document.getElementById('pubBadge').textContent = '!';
+      if (fmhAlert) { fmhAlert.textContent = `⚠️ ${st.nearestHazard.title} (${st.nearestHazard.distMeters}m)`; fmhAlert.classList.add('is-urgent'); }
+    } else {
+      pub.style.display = 'none';
+      if (fmhAlert) { fmhAlert.textContent = '🛡️ An toàn phía trước'; fmhAlert.classList.remove('is-urgent'); }
+    }
   }
 }
 
@@ -993,6 +1048,7 @@ function startDailyGps() {
       lastTrackPos = { lat, lon };
 
       document.getElementById('dailySpeedNum').textContent = speedKmh;
+      const _fmhS2 = document.getElementById('fmhSpeedNum'); if (_fmhS2) _fmhS2.textContent = speedKmh;
       document.getElementById('dailyDistVal').textContent = dailyDistanceKm.toFixed(1) + ' km';
       document.getElementById('dailyMaxReachedVal').textContent = dailyMaxSpeed + ' km/h';
 
