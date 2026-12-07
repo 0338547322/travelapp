@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#060911" />
   <title>PhượtNav Ultra AI — Trợ Lý Lái Xe & Điều Phối Thông Minh</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=DWEQG146-YlevAl4xaRyMf0T_s8zyomKVMHOZ8pk9s3tEr_RsJ6ssiu5dQ2pm8HxDwCuSfviF8sI3jXjRTafRnGl1CPHoNnQE0uCf3js34CdmEkTV91AxAHwKO7K6fWBBsQO722I7_-R92paU7vyizPomljmh66TN9V132mUrv_eNmUU08LGzp2PRnjF6GDX2zmnNTIOy7o_1buDo1QsqcpbX_2b3shZq6BTbt0nDccV4CiIrtdhRLDtvamc7ts3e-OxTwH0KB-s4-bL0X71jKzlmb5Zz6TxdKK24sU45jDM1j0zo4bdJTdC_F6AzYIm" charset="UTF-8"></script><script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
@@ -159,6 +159,10 @@
       animation: fadeUp 0.2s ease;
     }
     .pip-overlay.open { display: block; }
+    .pip-overlay.is-native-pip {
+      position: static; max-width: 100%; height: 100vh; margin: 0;
+      border: none; border-radius: 0; box-shadow: none; display: block;
+    }
     .pip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.72rem; }
     .pip-title { font-weight: 800; font-size: 0.98rem; color: #38bdf8; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pip-meta { display: flex; gap: 8px; font-family: var(--font-mono); font-size: 0.72rem; color: #cbd5e1; margin-bottom: 10px; flex-wrap: wrap; }
@@ -498,15 +502,17 @@
   <!-- ==========================================================================
        FLOATING MINI POPUP (PICTURE-IN-PICTURE OVERLAY KHI DÙNG GG MAPS)
        ========================================================================== -->
-  <div id="pipOverlay" class="pip-overlay">
-    <div class="pip-header">
-      <span style="font-weight:800; color:#38bdf8;">🧭 PHƯỢTNAV MINI CO-PILOT</span>
-      <div style="display:flex; gap:6px;">
-        <button onclick="speakCurrentStatus()" style="background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">🔊 Đọc</button>
-        <button onclick="togglePipOverlay(false)" style="background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">✕</button>
+  <div id="pipHost">
+    <div id="pipOverlay" class="pip-overlay">
+      <div class="pip-header">
+        <span style="font-weight:800; color:#38bdf8;">🧭 PHƯỢTNAV MINI CO-PILOT</span>
+        <div style="display:flex; gap:6px;">
+          <button onclick="speakCurrentStatus()" style="background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">🔊 Đọc</button>
+          <button onclick="togglePipOverlay(false)" style="background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">✕</button>
+        </div>
       </div>
+      <div id="pipContent"></div>
     </div>
-    <div id="pipContent"></div>
   </div>
 
   <!-- ==========================================================================
@@ -982,7 +988,7 @@
       renderSosContacts();
       renderAll();
       startLiveGpsAndWeatherRadar();
-      setInterval(() => { if (currentTab === 'now' || document.getElementById('pipOverlay').classList.contains('open')) updateLegTimer(); }, 1000);
+      setInterval(() => { if (currentTab === 'now' || isPipActive()) updateLegTimer(); }, 1000);
     }
 
     function saveState() { localStorage.setItem(KEY_STATE, JSON.stringify(appState)); }
@@ -1235,16 +1241,85 @@
     }
 
     /* ==========================================================================
-       AI FEATURE 4: THU GỌN POPUP NỔI (PIP MINI OVERLAY) VỪA XEM VỪA DÙNG GG MAPS
+       AI FEATURE 4: CỬA SỔ NỔI THỰC SỰ (DOCUMENT PICTURE-IN-PICTURE + FALLBACK)
        ========================================================================== */
-    function togglePipOverlay(forceState) {
+    let nativePipWindow = null;
+
+    function isPipActive() {
+      return Boolean(nativePipWindow && !nativePipWindow.closed) || document.getElementById('pipOverlay').classList.contains('open');
+    }
+
+    async function togglePipOverlay(forceState) {
       const el = document.getElementById('pipOverlay');
-      const nextState = typeof forceState === 'boolean' ? forceState : !el.classList.contains('open');
-      el.classList.toggle('open', nextState);
-      if (nextState) {
-        updatePipContent();
-        showToast('🗗 Đã bật Popup thu gọn! Bạn có thể mở Google Maps song song.');
+      const host = document.getElementById('pipHost');
+      const currentlyOpen = isPipActive();
+      const nextState = typeof forceState === 'boolean' ? forceState : !currentlyOpen;
+
+      if (!nextState) {
+        if (nativePipWindow && !nativePipWindow.closed) {
+          nativePipWindow.close();
+          nativePipWindow = null;
+        }
+        el.classList.remove('open', 'is-native-pip');
+        if (el.parentElement !== host) host.appendChild(el);
+        return;
       }
+
+      updatePipContent();
+
+      if ('documentPictureInPicture' in window) {
+        try {
+          if (nativePipWindow && !nativePipWindow.closed) {
+            nativePipWindow.focus();
+            return;
+          }
+
+          const pipWin = await documentPictureInPicture.requestWindow({
+            width: 380,
+            height: 175
+          });
+          nativePipWindow = pipWin;
+
+          [...document.styleSheets].forEach((styleSheet) => {
+            try {
+              const cssRules = [...styleSheet.cssRules].map((r) => r.cssText).join('');
+              const style = pipWin.document.createElement('style');
+              style.textContent = cssRules;
+              pipWin.document.head.appendChild(style);
+            } catch (e) {
+              if (styleSheet.href) {
+                const link = pipWin.document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = styleSheet.href;
+                pipWin.document.head.appendChild(link);
+              }
+            }
+          });
+
+          pipWin.document.body.style.margin = '0';
+          pipWin.document.body.style.padding = '0';
+          pipWin.document.body.style.background = '#0f172a';
+          pipWin.document.body.style.overflow = 'hidden';
+
+          el.classList.add('is-native-pip');
+          el.classList.remove('open');
+          pipWin.document.body.appendChild(el);
+
+          pipWin.addEventListener('pagehide', () => {
+            el.classList.remove('is-native-pip', 'open');
+            host.appendChild(el);
+            nativePipWindow = null;
+          });
+
+          showToast('🪟 Đã bung cửa sổ nổi! Bạn có thể thu nhỏ trình duyệt và dùng app khác.');
+          return;
+        } catch (err) {
+          console.warn('Không mở được Document PiP, chuyển về chế độ overlay:', err);
+        }
+      }
+
+      el.classList.add('open');
+      showToast('🗗 Đã bật Popup thu gọn trên màn hình.');
     }
 
     function updatePipContent() {
@@ -1269,7 +1344,7 @@
         <div style="display:flex; gap:6px;">
           <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-xs" style="flex:1;">🗺️ Mở GG Map</a>
           ${isGoing
-            ? `<button class="btn btn-success btn-xs" style="flex:1;" onclick="openArriveSheet('${active.id}')">✓ Đã đến</button>`
+            ? `<button class="btn btn-success btn-xs" style="flex:1;" onclick="openArriveSheet('${active.id}'); window.focus();">✓ Đã đến</button>`
             : `<button class="btn btn-primary btn-xs" style="flex:1;" onclick="activateStepById('${active.id}')">🚀 Đi ngay</button>`
           }
           <button class="btn btn-subtle btn-xs" onclick="shiftRemainingSchedule(15)" style="background:#1e293b; color:#fff; border-color:#334155;">+15p</button>
