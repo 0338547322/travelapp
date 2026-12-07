@@ -1123,13 +1123,14 @@ function executeNativeAlarm() {
   const offset = Math.max(0, parseInt(document.getElementById('customAlarmOffset').value, 10) || 0);
   const res = computeAlarmTime(alarmStepObj, offset);
   const label = `PhuotNav: ${alarmStepObj.diemDen}`;
+  const stepSnapshot = alarmStepObj;
 
   appState.activeAlarms.push({
     id: 'alm_' + Date.now(),
-    stepId: alarmStepObj.id,
+    stepId: stepSnapshot.id,
     timeStr: res.formatted,
-    dateStr: alarmDateKey(alarmStepObj, res.dayShift),
-    title: alarmStepObj.diemDen,
+    dateStr: alarmDateKey(stepSnapshot, res.dayShift),
+    title: stepSnapshot.diemDen,
     triggered: false
   });
   saveState();
@@ -1139,14 +1140,25 @@ function executeNativeAlarm() {
 
   if (isAndroid) {
     const intentUrl = `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${res.hour};i.android.intent.extra.alarm.MINUTES=${res.minute};S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(label)};B.android.intent.extra.alarm.SKIP_UI=false;end`;
-    window.location.href = intentUrl;
-    showToast(`⏰ Đang cài báo thức ${res.formatted} vào Đồng hồ Android...`);
+    const a = document.createElement('a');
+    a.href = intentUrl;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // Fallback: Nếu trình duyệt/ColorOS chặn Intent SET_ALARM sau 900ms, tự động tải lịch nhắc .ics 1 chạm
+    setTimeout(() => {
+      if (!document.hidden) {
+        downloadIosAlarmIcs(stepSnapshot, res.hour, res.minute, res.dayShift, label);
+        showToast(`⏰ Đã lưu báo thức ${res.formatted} (Mở tệp .ics vừa tải để đồng bộ Lịch/Chuông)`);
+      }
+    }, 900);
   } else {
-    downloadIosAlarmIcs(alarmStepObj, res.hour, res.minute, res.dayShift, label);
+    downloadIosAlarmIcs(stepSnapshot, res.hour, res.minute, res.dayShift, label);
     showToast(`⏰ Đã tạo nhắc báo thức ${res.formatted}!`);
   }
 
-  speakVietnamese(`Đã đặt báo thức lúc ${res.hour} giờ ${res.minute} phút cho chặng ${alarmStepObj.diemDen}.`, true);
+  speakVietnamese(`Đã đặt báo thức lúc ${res.hour} giờ ${res.minute} phút cho chặng ${stepSnapshot.diemDen}.`, true);
   closeSheet('alarmSheet');
   renderPlanTab();
 }
@@ -1294,7 +1306,15 @@ function startLiveTelemetry() {
         }
 
         if (!lastWeatherCheckCoords || calcDistanceKm(lastWeatherCheckCoords.lat, lastWeatherCheckCoords.lon, currentCoords.lat, currentCoords.lon) > 3) {
-          lastWeatherCheckCoords = { ...currentCoords };
+          if (window.RoadRadarEngine) {
+          RoadRadarEngine.onGpsUpdate({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            speedKmh: liveSpeedNum,
+            heading: pos.coords.heading
+          }, speakVietnamese);
+        }
+        lastWeatherCheckCoords = { ...currentCoords };
           fetchLocalWeather(currentCoords.lat, currentCoords.lon);
         }
       },
@@ -1782,6 +1802,13 @@ function renderWeatherRadarHtml() {
   `;
 }
 
+let cockpitDrawerOpen = false;
+function toggleCockpitDrawer() {
+  cockpitDrawerOpen = !cockpitDrawerOpen;
+  const el = document.getElementById('cockpitDrawer');
+  if (el) el.classList.toggle('open', cockpitDrawerOpen);
+}
+
 function renderFocusTab() {
   const trip = getTrip();
   const active = trip.steps.find(s => s.trangThai === 'đang đi');
@@ -1798,7 +1825,10 @@ function renderFocusTab() {
     const daySteps = trip.steps.filter(s => s.day === active.day);
     const aiTips = generateStepAIInsights(active, trip.steps);
     const nextFuelIdx = trip.steps.findIndex((s, i) => i >= idx && detectCategory(s).key === 'fuel');
-    const fuelText = nextFuelIdx === idx
+    const fuelShort = nextFuelIdx === idx
+      ? '⛽ Đang tới trạm xăng'
+      : (nextFuelIdx > idx ? `⛽ ${nextFuelIdx - idx} chặng nữa đổ xăng` : '⛽ Đủ xăng lộ trình');
+    const fuelFull = nextFuelIdx === idx
       ? '⛽ Đang di chuyển tới trạm đổ xăng!'
       : (nextFuelIdx > idx ? `⛽ Còn ${nextFuelIdx - idx} chặng tới trạm xăng (${esc(trip.steps[nextFuelIdx].diemDen)})` : '⛽ Không có trạm xăng thêm trong danh sách');
 
@@ -1806,32 +1836,36 @@ function renderFocusTab() {
       <div class="cockpit-shell is-live tilt-card spotlight-card">
         <div class="glare-sheen"></div>
         <div class="cockpit-hud">
-          <div class="hud-top-bar">
-            <span class="live-tag"><span class="blink-dot"></span> CHẶNG ${idx + 1}/${trip.steps.length} · ${esc(dmy(active.day))}</span>
+          <!-- HÀNG 1: TRẠNG THÁI CHẶNG & TIỆN ÍCH NHANH -->
+          <div class="hud-top-bar" style="margin-bottom:8px;">
+            <span class="live-tag"><span class="blink-dot"></span> ${idx + 1}/${trip.steps.length} · ${esc(dmy(active.day))}</span>
             <div class="hud-pills">
-              <button class="hud-chip ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()">${wakeLockSentinel ? '🔆 Đang giữ sáng' : '🔅 Giữ sáng'}</button>
-              <button class="hud-chip" onclick="openAlarmSheet('${active.id}')">⏰ Báo thức</button>
-              <button class="hud-chip" onclick="jumpToActiveInPlan()">☰ Lịch trình</button>
+              <button class="hud-chip ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()">${wakeLockSentinel ? '🔆 Giữ sáng' : '🔅 Tắt sáng'}</button>
+              <button class="hud-chip" onclick="openAlarmSheet('${active.id}')">⏰</button>
+              <button class="hud-chip" onclick="speakCurrentStepBrief()" title="Đọc tóm tắt AI">🔊 AI</button>
+              <button class="hud-chip" onclick="jumpToActiveInPlan()">☰</button>
             </div>
           </div>
 
-          <div class="seg" aria-label="Tiến độ trong ngày">${daySteps.map(s => `<i class="${s.trangThai === 'đã đi' ? 'd' : s.id === active.id ? 'a' : ''}"></i>`).join('')}</div>
+          <div class="seg" style="margin:0 0 8px;" aria-label="Tiến độ trong ngày">${daySteps.map(s => `<i class="${s.trangThai === 'đã đi' ? 'd' : s.id === active.id ? 'a' : ''}"></i>`).join('')}</div>
 
+          <!-- HÀNG 2: ĐIỂM ĐI -> ĐIỂM ĐẾN GỌN GÀNG -->
           <div class="route-vector-box">
             <div class="rv-row">
               <span class="rv-origin-dot"></span>
-              <div class="from">Xuất phát: <b>${esc(active.diemDi || 'Vị trí hiện tại')}</b></div>
+              <div class="from" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Từ: <b>${esc(active.diemDi || 'Vị trí hiện tại')}</b></div>
             </div>
             <div class="rv-track-wrap"><div class="rv-pulse-particle"></div></div>
             <div class="rv-row">
               <span class="rv-dest-sonar"></span>
               <div style="min-width:0; flex:1;">
                 <div class="dest">${esc(active.diemDen)}</div>
-                <div style="font-size:.76rem; color:var(--accent); font-weight:700;">🎯 ${esc(active.mucDich || 'Di chuyển')}</div>
+                <div style="font-size:.75rem; color:var(--accent); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🎯 ${esc(active.mucDich || 'Di chuyển')} · 📍 ${esc(active.diaChi || 'Theo lộ trình')}</div>
               </div>
             </div>
           </div>
 
+          <!-- HÀNG 3: ĐỒNG HỒ TỐC ĐỘ / THỜI GIAN -->
           <div class="gauges">
             <div class="gauge">
               <svg class="gauge-arc" viewBox="0 0 80 44" aria-hidden="true">
@@ -1855,23 +1889,13 @@ function renderFocusTab() {
             </div>
           </div>
 
+          <!-- HÀNG 4: RADAR THỜI TIẾT KÉP (LUÔN HIỂN THỊ GỌN NGAY TRÊN NÚT ĐIỀU KHIỂN) -->
           ${renderWeatherRadarHtml()}
 
-          <div class="ai-copilot-banner">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-              <span class="ai-badge">🤖 AI CO-PILOT PHÂN TÍCH CHẶNG</span>
-              <button class="btn btn-subtle btn-xs ripple-host" onclick="speakCurrentStepBrief()">🔊 Đọc tất cả</button>
-            </div>
-            ${aiTips.map(t => `<div style="font-size:0.79rem; line-height:1.42; margin-top:4px;">${t}</div>`).join('')}
-          </div>
-
-          <div class="address-box"><b>📍 Địa chỉ:</b> ${esc(active.diaChi || 'Chưa cập nhật')}</div>
-          ${active.note ? `<div class="note-box"><b>📝 Ghi chú:</b> ${esc(active.note)}</div>` : ''}
-          <div class="fuel-banner">${fuelText}</div>
-
-          <div style="display:flex; gap:8px;">
-            <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-shimmer ripple-host" style="flex:1; min-height:54px;">🧭 Mở Google Maps Dẫn Đường</a>
-            <button class="btn btn-subtle ripple-host" style="min-height:54px; padding:0 16px;" onclick="shareStepLocation('${active.id}')" aria-label="Chia sẻ vị trí">📤</button>
+          <!-- HÀNG 5: TOÀN BỘ NÚT ĐIỀU KHIỂN CHÍNH (NẰM TRỌN TRONG MÀN HÌNH ĐẦU) -->
+          <div class="cockpit-primary-actions">
+            <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-shimmer ripple-host">🧭 Dẫn đường Maps</a>
+            <button class="btn btn-success ripple-host" onclick="openArriveSheet('${active.id}')">✓ Đã đến nơi</button>
           </div>
 
           <div class="acts">
@@ -1879,7 +1903,40 @@ function renderFocusTab() {
             <button class="act ripple-host" onclick="shiftRemainingSchedule(30)"><em>⏱️</em>+30p</button>
             <button class="act ripple-host" onclick="openEditSheet('${active.id}')"><em>✏️</em>Sửa</button>
             <button class="act ripple-host" onclick="skipCurrentStep()"><em>⏭️</em>Bỏ qua</button>
-            <button class="act ripple-host" style="border-color:rgba(52,211,153,0.45); color:var(--success);" onclick="openArriveSheet('${active.id}')"><em>✓</em>Đã đến</button>
+          </div>
+
+          <!-- HÀNG 6: NHÃN TÓM TẮT GIỚI HẠN TỐC ĐỘ / CAMERA / XĂNG / GHI CHÚ -->
+          <div class="cockpit-quick-badges">
+            ${window.RoadRadarEngine ? (() => {
+              const rs = RoadRadarEngine.getState();
+              const vp = RoadRadarEngine.getVehicleProfile();
+              const camBadge = rs.nearestCamera ? `<span class="cq-pill" style="background:rgba(239,68,68,0.2);border-color:#ef4444;color:#fca5a5;">🚨 Camera ${rs.nearestCamera.distMeters}m (${rs.nearestCamera.limit} km/h)</span>` : '';
+              const jamBadge = rs.upcomingSpeedLimit ? `<span class="cq-pill" style="background:rgba(245,158,11,0.22);border-color:#f59e0b;color:#fcd34d;">⚠️ Sắp giảm ${rs.upcomingSpeedLimit.maxSpeed} km/h</span>` : '';
+              return `<span class="cq-pill is-weather">${vp.icon} Tối đa ${rs.maxSpeed} km/h</span>${camBadge}${jamBadge}`;
+            })() : ''}
+            <span class="cq-pill is-fuel">${fuelShort}</span>
+            ${active.note ? `<span class="cq-pill is-note">📝 ${esc(active.note)}</span>` : ''}
+          </div>
+
+          <!-- HÀNG 7: NGĂN MỞ RỘNG PHÂN TÍCH AI CO-PILOT & ĐỊA CHỈ ĐẦY ĐỦ -->
+          <div class="cockpit-drawer ${cockpitDrawerOpen ? 'open' : ''}" id="cockpitDrawer">
+            <button type="button" class="cockpit-drawer-toggle" onclick="toggleCockpitDrawer()">
+              <span>🤖 Phân tích AI Co-Pilot (${aiTips.length}), Địa chỉ & Ghi chú chi tiết</span>
+              <span class="drawer-chev">▾</span>
+            </button>
+            <div class="cockpit-drawer-body">
+              <div class="ai-copilot-banner">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                  <span class="ai-badge">🤖 AI CO-PILOT PHÂN TÍCH CHẶNG</span>
+                  <button class="btn btn-subtle btn-xs ripple-host" onclick="speakCurrentStepBrief()">🔊 Đọc tất cả</button>
+                </div>
+                ${aiTips.map(t => `<div style="font-size:0.79rem; line-height:1.42; margin-top:4px;">${t}</div>`).join('')}
+              </div>
+              <div class="address-box"><b>📍 Địa chỉ:</b> ${esc(active.diaChi || 'Chưa cập nhật')}</div>
+              ${active.note ? `<div class="note-box"><b>📝 Ghi chú:</b> ${esc(active.note)}</div>` : ''}
+              <div class="fuel-banner">${fuelFull}</div>
+              <button class="btn btn-subtle btn-sm ripple-host" style="width:100%;" onclick="shareStepLocation('${active.id}')">📤 Chia sẻ tọa độ & điểm đến này</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1893,30 +1950,41 @@ function renderFocusTab() {
       <div class="cockpit-shell tilt-card spotlight-card">
         <div class="glare-sheen"></div>
         <div class="cockpit-hud">
-          <div class="hud-top-bar">
-            <span class="live-tag" style="background:rgba(45,212,191,0.2); color:var(--accent); border:1px solid rgba(45,212,191,0.4);">SẴN SÀNG · CHẶNG ${idx + 1}/${trip.steps.length}</span>
+          <div class="hud-top-bar" style="margin-bottom:8px;">
+            <span class="live-tag" style="background:rgba(45,212,191,0.2); color:var(--accent); border:1px solid rgba(45,212,191,0.4);">SẴN SÀNG · ${idx + 1}/${trip.steps.length}</span>
             <div class="hud-pills">
-              <button class="hud-chip" onclick="openAlarmSheet('${next.id}')">⏰ Đặt báo thức</button>
+              <button class="hud-chip" onclick="openAlarmSheet('${next.id}')">⏰ Báo thức</button>
               <button class="hud-chip" onclick="jumpToActiveInPlan()">☰ Lịch trình</button>
             </div>
           </div>
-          <div class="from">Điểm đi: <b>${esc(next.diemDi || 'Vị trí hiện tại')}</b></div>
+          <div class="from" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Từ: <b>${esc(next.diemDi || 'Vị trí hiện tại')}</b></div>
           <div class="dest">${esc(next.diemDen)}</div>
-          <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">🕒 Khởi hành: <b>${esc(next.timeDi || 'Linh hoạt')}</b> • 🎯 ${esc(next.mucDich || 'Di chuyển')}</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:9px;">🕒 <b>${esc(next.timeDi || 'Linh hoạt')}</b> · 🎯 ${esc(next.mucDich || 'Di chuyển')}</div>
 
+          <!-- RADAR THỜI TIẾT KÉP LUÔN HIỂN THỊ -->
           ${renderWeatherRadarHtml()}
 
-          <div class="ai-copilot-banner">
-            <span class="ai-badge">🤖 AI CO-PILOT CHUẨN BỊ LỘ TRÌNH</span>
-            ${aiTips.map(t => `<div style="font-size:0.79rem; line-height:1.42; margin-top:4px;">${t}</div>`).join('')}
+          <!-- NÚT HÀNH ĐỘNG CHÍNH NẰM NGAY TRÊN CÙNG -->
+          <div class="cockpit-primary-actions">
+            <button class="btn btn-primary btn-shimmer ripple-host" onclick="startJourneyFlow()">🚀 Bắt đầu hành trình</button>
+            <a href="${getMapUrl(next)}" target="_blank" rel="noopener" class="btn btn-map ripple-host">🗺️ Mở Maps</a>
           </div>
 
-          <div class="address-box"><b>📍 Địa chỉ:</b> ${esc(next.diaChi || 'Chưa cập nhật')}</div>
-          ${next.note ? `<div class="note-box"><b>📝 Ghi chú:</b> ${esc(next.note)}</div>` : ''}
+          ${next.note ? `<div class="cockpit-quick-badges"><span class="cq-pill is-note">📝 ${esc(next.note)}</span></div>` : ''}
 
-          <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn btn-primary btn-shimmer ripple-host" style="flex:1; min-height:54px;" onclick="startJourneyFlow()">🚀 Bắt đầu hành trình</button>
-            <a href="${getMapUrl(next)}" target="_blank" rel="noopener" class="btn btn-map ripple-host" style="min-height:54px;">🗺️ Map</a>
+          <div class="cockpit-drawer ${cockpitDrawerOpen ? 'open' : ''}" id="cockpitDrawer">
+            <button type="button" class="cockpit-drawer-toggle" onclick="toggleCockpitDrawer()">
+              <span>🤖 Phân tích AI Co-Pilot (${aiTips.length}) & Địa chỉ chi tiết</span>
+              <span class="drawer-chev">▾</span>
+            </button>
+            <div class="cockpit-drawer-body">
+              <div class="ai-copilot-banner">
+                <span class="ai-badge">🤖 AI CO-PILOT CHUẨN BỊ LỘ TRÌNH</span>
+                ${aiTips.map(t => `<div style="font-size:0.79rem; line-height:1.42; margin-top:4px;">${t}</div>`).join('')}
+              </div>
+              <div class="address-box"><b>📍 Địa chỉ:</b> ${esc(next.diaChi || 'Chưa cập nhật')}</div>
+              ${next.note ? `<div class="note-box"><b>📝 Ghi chú:</b> ${esc(next.note)}</div>` : ''}
+            </div>
           </div>
         </div>
       </div>

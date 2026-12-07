@@ -2015,3 +2015,173 @@ body[data-u-labels="off"] .tab-bar { height: 56px; }
 }
 
 #focusHeroArea, #upNextArea { position: relative; z-index: 5; }
+
+
+/* ==========================================================================
+   14. DRIVING-FIRST COMPACT COCKPIT ERGONOMICS (ZERO-SCROLL CONTROLS)
+   ========================================================================== */
+.cockpit-primary-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cockpit-primary-actions .btn {
+  min-height: 52px;
+  font-size: 0.94rem;
+  border-radius: 16px;
+}
+
+.cockpit-hud .acts {
+  margin-top: 0;
+  margin-bottom: 10px;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.cockpit-hud .act {
+  padding: 8px 2px;
+  border-radius: 14px;
+  min-height: 50px;
+}
+
+.cockpit-hud .act em {
+  font-size: 1.15rem;
+}
+
+.cockpit-quick-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.cq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-main);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cq-pill.is-fuel {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.34);
+  color: var(--warning);
+}
+
+.cq-pill.is-weather {
+  background: rgba(56, 189, 248, 0.13);
+  border-color: rgba(56, 189, 248, 0.32);
+  color: #7dd3fc;
+}
+
+.cq-pill.is-note {
+  background: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.35);
+  color: var(--purple);
+}
+
+.cockpit-drawer {
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+}
+
+.cockpit-drawer-toggle {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: 13px;
+  padding: 8px 12px;
+  font: 700 0.78rem var(--font-main);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.cockpit-drawer-body {
+  display: none;
+  margin-top: 9px;
+}
+
+.cockpit-drawer.open .cockpit-drawer-body {
+  display: block;
+}
+
+.cockpit-drawer.open .drawer-chev {
+  transform: rotate(180deg);
+}
+
+.drawer-chev {
+  transition: transform 0.22s var(--spring-bounce);
+}
+
+.cockpit-hud .dest {
+  font-size: 1.44rem;
+  margin: 1px 0 2px;
+}
+
+.cockpit-hud .route-vector-box {
+  padding: 10px 12px;
+  margin-bottom: 9px;
+}
+
+.cockpit-hud .rv-track-wrap {
+  height: 14px;
+  margin: 2px 0 2px 4px;
+}
+
+.cockpit-hud .gauges {
+  margin-bottom: 9px;
+}
+
+.cockpit-hud .gauge {
+  padding: 8px 6px;
+}
+
+.cockpit-hud .gauge b {
+  font-size: 1.32rem;
+}
+
+
+/* Compact always-visible Dual Weather Radar strip inside Driving Cockpit */
+.cockpit-hud .weather-radar-box {
+  padding: 8px 11px;
+  margin-bottom: 9px;
+  border-radius: 16px;
+}
+
+.cockpit-hud .wr-grid {
+  gap: 6px;
+}
+
+.cockpit-hud .wr-lbl {
+  font-size: 0.66rem;
+}
+
+.cockpit-hud .wr-main {
+  font-size: 0.88rem;
+  margin-top: 1px;
+}
+
+.cockpit-hud .wr-sub {
+  font-size: 0.68rem;
+}
+
+.cockpit-hud .wr-alert {
+  margin-top: 6px;
+  padding: 6px 9px;
+  font-size: 0.72rem;
+}
