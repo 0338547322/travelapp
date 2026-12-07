@@ -56,6 +56,12 @@ function cycleMapCameraMode() {
 }
 
 
+function setTextSafe(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+  return el;
+}
+
 function showToast(msg) {
   const t = document.getElementById('toast');
   const txt = document.getElementById('toastText');
@@ -192,8 +198,8 @@ async function selectSearchDestination(destLat, destLon, destName) {
   userFreePanning = false;
 
   document.getElementById('turnNavBanner').style.display = 'flex';
-  document.getElementById('turnDistText').textContent = '⏳ Đang tính tuyến đường...';
-  document.getElementById('turnInstructionText').textContent = `Hướng tới: ${destName}`;
+  setTextSafe('turnDistText', '⏳ Đang tính tuyến đường...');
+  setTextSafe('turnInstructionText', `Hướng tới: ${destName}`);
 
   if (navMap && typeof maplibregl !== 'undefined') {
     if (destMarker) destMarker.remove();
@@ -267,8 +273,8 @@ async function calculateOsrmRoute(startLat, startLon, destLat, destLon, isStart 
 
     updateTurnByTurnProgress(startLat, startLon, true);
   } catch (e) {
-    document.getElementById('turnDistText').textContent = '⚠️ Lỗi kết nối máy chủ dẫn đường';
-    document.getElementById('turnInstructionText').textContent = 'Kiểm tra kết nối mạng để tải tuyến OSRM';
+    setTextSafe('turnDistText', '⚠️ Lỗi kết nối máy chủ dẫn đường');
+    setTextSafe('turnInstructionText', 'Kiểm tra kết nối mạng để tải tuyến OSRM');
   }
 }
 
@@ -306,10 +312,10 @@ function updateTurnByTurnProgress(curLat, curLon, isInitial = false) {
 
   const distToDest = Math.round(calcDistMetersSimple(curLat, curLon, navState.destLat, navState.destLon));
   if (distToDest <= 35 && !isInitial) {
-    document.getElementById('turnArrowIcon').textContent = '🏁';
-    document.getElementById('turnDistText').textContent = 'Đã đến nơi!';
-    document.getElementById('turnInstructionText').textContent = navState.destName;
-    document.getElementById('turnEtaStrip').textContent = 'Hoàn thành hành trình';
+    setTextSafe('turnArrowIcon', '🏁');
+    setTextSafe('turnDistText', 'Đã đến nơi!');
+    setTextSafe('turnInstructionText', navState.destName);
+    setTextSafe('turnEtaStrip', 'Hoàn thành hành trình');
     speakDailyVi(`Bạn đã đến điểm đến ${navState.destName}.`, true);
     return;
   }
@@ -330,16 +336,16 @@ function updateTurnByTurnProgress(curLat, curLon, isInitial = false) {
   const info = formatViManeuver(step);
 
   const distLabel = distToTurn >= 1000 ? `${(distToTurn / 1000).toFixed(1)} km` : `${distToTurn} m`;
-  document.getElementById('turnArrowIcon').textContent = info.arrow;
-  document.getElementById('turnDistText').textContent = `Sau ${distLabel}`;
-  document.getElementById('turnInstructionText').textContent = info.text;
+  setTextSafe('turnArrowIcon', info.arrow);
+  setTextSafe('turnDistText', `Sau ${distLabel}`);
+  setTextSafe('turnInstructionText', info.text);
 
   const remKm = (distToDest / 1000).toFixed(1);
   const avgSpeedKmh = Math.max(dailyCurrentSpeed, 38);
   const remMins = Math.max(1, Math.round((distToDest / 1000) / avgSpeedKmh * 60));
   const arrivalDate = new Date(Date.now() + remMins * 60000);
   const etaStr = arrivalDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-  document.getElementById('turnEtaStrip').textContent = `Còn ${remKm} km (~${remMins} phút) · Dự kiến đến ${etaStr}`;
+  setTextSafe('turnEtaStrip', `Còn ${remKm} km (~${remMins} phút) · Dự kiến đến ${etaStr}`);
 
   if (isInitial) {
     speakDailyVi(`Bắt đầu dẫn đường tới ${navState.destName}, quãng đường ${remKm} ki lô mét. ${info.text}.`, true);
@@ -703,7 +709,7 @@ function openTripHistorySheet() {
 function openDecree168Sheet() {
   const vp = RoadRadarEngine.getVehicleProfile();
   const fines = RoadRadarEngine.getDecree168Fines(vp.id);
-  document.getElementById('decree168Title').textContent = `⚖️ Mức phạt quá tốc độ — ${vp.name}`;
+  setTextSafe('decree168Title', `⚖️ Mức phạt quá tốc độ — ${vp.name}`);
   const box = document.getElementById('decree168Container');
   box.innerHTML = fines.map(f => `
     <div class="fine-tier-card ${f.severity === 'danger' ? 'sev-danger' : ''}">
@@ -802,8 +808,8 @@ function saveAndResetCurrentTrip() {
   dailyMaxSpeed = 0;
   lastTrackPos = null;
   updateDailyTimerUI();
-  document.getElementById('dailyDistVal').textContent = '0.0 km';
-  document.getElementById('dailyMaxReachedVal').textContent = '0 km/h';
+  setTextSafe('dailyDistVal', '0.0 km');
+  setTextSafe('dailyMaxReachedVal', '0 km/h');
 
   if (saved) {
     renderTripHistoryList();
@@ -851,10 +857,10 @@ async function toggleDailyWakeLock() {
     if (dailyWakeLock) {
       await dailyWakeLock.release();
       dailyWakeLock = null;
-      document.getElementById('dailyWakeBtn').textContent = '🔅 Sáng màn';
+      setTextSafe('dailyWakeBtn', '🔅 Sáng màn');
     } else {
       dailyWakeLock = await navigator.wakeLock.request('screen');
-      document.getElementById('dailyWakeBtn').textContent = '🔆 Đang sáng';
+      setTextSafe('dailyWakeBtn', '🔆 Đang sáng');
       showToast('🔆 Đã bật giữ sáng màn hình');
     }
   } catch (e) {}
@@ -866,9 +872,9 @@ function toggleDailySim() {
     dailyDistanceKm += 0.35;
     if (!dailyStartRoadName) dailyStartRoadName = pt.roadName;
     if (dailyCurrentSpeed > dailyMaxSpeed) dailyMaxSpeed = dailyCurrentSpeed;
-    document.getElementById('dailySpeedNum').textContent = dailyCurrentSpeed;
-    document.getElementById('dailyDistVal').textContent = dailyDistanceKm.toFixed(1) + ' km';
-    document.getElementById('dailyMaxReachedVal').textContent = dailyMaxSpeed + ' km/h';
+    setTextSafe('dailySpeedNum', dailyCurrentSpeed);
+    setTextSafe('dailyDistVal', dailyDistanceKm.toFixed(1) + ' km');
+    setTextSafe('dailyMaxReachedVal', dailyMaxSpeed + ' km/h');
 
     currentVehicleLngLat = [pt.lon, pt.lat];
     if (typeof pt.heading === 'number') currentVehicleHeading = pt.heading;
@@ -888,7 +894,7 @@ function toggleDailySim() {
     }
   });
   const btn = document.getElementById('dailySimBtn');
-  btn.textContent = running ? '⏹️ Dừng' : '🧪 Chạy thử';
+  if (btn) btn.textContent = running ? '⏹️ Dừng' : '🧪 Chạy thử';
   showToast(running ? '🧪 Mô phỏng QL1A (Ngoài đô thị 70km/h ➔ Vào khu dân cư 60km/h)...' : '⏹️ Đã dừng mô phỏng');
 }
 
@@ -897,7 +903,7 @@ function renderRadarUI(st, cfg) {
     document.getElementById(`veh-${id}`)?.classList.toggle('active', cfg.vehicle === id);
   });
 
-  document.getElementById('savedPinsCountBadge').textContent = String(RoadRadarEngine.getCustomPins().length);
+  setTextSafe('savedPinsCountBadge', String(RoadRadarEngine.getCustomPins().length));
 
   const vBtn = document.getElementById('dailyVoiceBtn');
   if (vBtn) vBtn.classList.toggle('on', cfg.voiceEnabled);
@@ -908,29 +914,29 @@ function renderRadarUI(st, cfg) {
     peekTag.textContent = `${vp.icon} ${vp.name} · ${cfg.isUrban ? '🏙️ KDC' : '🛣️ Ngoài ĐT'}`;
   }
 
-  document.getElementById('zoneToggleBtn').textContent = (cfg.isUrban ? '🏙️ Khu dân cư' : '🛣️ Ngoài đô thị') + (cfg.autoZone ? ' · Auto' : '');
-  document.getElementById('roadStructureChip').textContent = '🛤️ ' + st.roadStructureLabel;
-  document.getElementById('dailySpeedRuleHint').textContent = st.sourceLabel;
+  setTextSafe('zoneToggleBtn', (cfg.isUrban ? '🏙️ Khu dân cư' : '🛣️ Ngoài đô thị') + (cfg.autoZone ? ' · Auto' : ''));
+  setTextSafe('roadStructureChip', '🛤️ ' + st.roadStructureLabel);
+  setTextSafe('dailySpeedRuleHint', st.sourceLabel);
 
   const signMaxVal = document.getElementById('signMaxVal');
-  if (st.maxSpeed === 0 && st.roadType === 'motorway') {
+  if (signMaxVal) { if (st.maxSpeed === 0 && st.roadType === 'motorway') {
     signMaxVal.textContent = 'CẤM';
     signMaxVal.style.fontSize = '1.05rem';
   } else {
     signMaxVal.textContent = st.maxSpeed || '--';
     signMaxVal.style.fontSize = '1.38rem';
-  }
+  } }
 
   const signMinBox = document.getElementById('signMinBox');
-  if (st.minSpeed > 0) {
+  if (signMinBox) { if (st.minSpeed > 0) {
     signMinBox.style.display = 'flex';
-    document.getElementById('signMinVal').textContent = st.minSpeed;
+    setTextSafe('signMinVal', st.minSpeed);
   } else {
     signMinBox.style.display = 'none';
-  }
+  } }
 
   const cluster = document.getElementById('speedClusterBox');
-  cluster.classList.remove('state-warn', 'state-danger');
+  if (cluster) { cluster.classList.remove('state-warn', 'state-danger');
   const isOverSpeed = (st.maxSpeed === 0 && st.roadType === 'motorway') || (st.maxSpeed > 0 && dailyCurrentSpeed > (st.maxSpeed || 999));
   if (isOverSpeed) {
     cluster.classList.add('state-danger');
@@ -938,40 +944,40 @@ function renderRadarUI(st, cfg) {
     cluster.classList.add('state-warn');
   } else if (st.minSpeed > 0 && dailyCurrentSpeed > 10 && dailyCurrentSpeed < st.minSpeed) {
     cluster.classList.add('state-warn');
-  }
+  } }
 
   // Expanded Sheet 3-card status
   const camCard = document.getElementById('cameraAlertCard');
   if (st.nearestCamera) {
-    camCard.classList.add('is-cam-active');
-    document.getElementById('camTitle').textContent = `Cách ${st.nearestCamera.distMeters}m (${st.nearestCamera.limit} km/h)`;
-    document.getElementById('camSub').textContent = st.nearestCamera.name;
+    camCard?.classList.add('is-cam-active');
+    setTextSafe('camTitle', `Cách ${st.nearestCamera.distMeters}m (${st.nearestCamera.limit} km/h)`);
+    setTextSafe('camSub', st.nearestCamera.name);
   } else {
-    camCard.classList.remove('is-cam-active');
-    document.getElementById('camTitle').textContent = 'An toàn';
-    document.getElementById('camSub').textContent = `Không cam ${cfg.alertDistMeters}m`;
+    camCard?.classList.remove('is-cam-active');
+    setTextSafe('camTitle', 'An toàn');
+    setTextSafe('camSub', `Không cam ${cfg.alertDistMeters}m`);
   }
 
   const upCard = document.getElementById('upcomingSpeedCard');
   if (st.upcomingSpeedLimit) {
-    upCard.classList.add('is-upcoming-active');
-    document.getElementById('upSpeedTitle').textContent = `Còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m)`;
-    document.getElementById('upSpeedSub').textContent = st.upcomingSpeedLimit.roadName;
+    upCard?.classList.add('is-upcoming-active');
+    setTextSafe('upSpeedTitle', `Còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m)`);
+    setTextSafe('upSpeedSub', st.upcomingSpeedLimit.roadName);
   } else {
-    upCard.classList.remove('is-upcoming-active');
-    document.getElementById('upSpeedTitle').textContent = 'Giữ nguyên';
-    document.getElementById('upSpeedSub').textContent = 'Không giảm tốc';
+    upCard?.classList.remove('is-upcoming-active');
+    setTextSafe('upSpeedTitle', 'Giữ nguyên');
+    setTextSafe('upSpeedSub', 'Không giảm tốc');
   }
 
   const hazCard = document.getElementById('roadHazardCard');
   if (st.nearestHazard) {
-    hazCard.classList.add('is-upcoming-active');
-    document.getElementById('hazardTitle').textContent = `Cách ${st.nearestHazard.distMeters}m`;
-    document.getElementById('hazardSub').textContent = st.nearestHazard.title;
+    hazCard?.classList.add('is-upcoming-active');
+    setTextSafe('hazardTitle', `Cách ${st.nearestHazard.distMeters}m`);
+    setTextSafe('hazardSub', st.nearestHazard.title);
   } else {
-    hazCard.classList.remove('is-upcoming-active');
-    document.getElementById('hazardTitle').textContent = 'Thông thoáng';
-    document.getElementById('hazardSub').textContent = 'Không cua gấp/tàu';
+    hazCard?.classList.remove('is-upcoming-active');
+    setTextSafe('hazardTitle', 'Thông thoáng');
+    setTextSafe('hazardSub', 'Không cua gấp/tàu');
   }
 
   // Top Floating Dynamic Alert Card (Progressive Disclosure in Forward Line of Sight)
@@ -1027,12 +1033,12 @@ function updateDailyTimerUI() {
   const h = String(Math.floor(sec / 3600)).padStart(2, '0');
   const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
   const s = String(sec % 60).padStart(2, '0');
-  document.getElementById('dailyElapsedVal').textContent = `${h}:${m}:${s}`;
+  setTextSafe('dailyElapsedVal', `${h}:${m}:${s}`);
 }
 
 function startDailyGps() {
   if (!('geolocation' in navigator)) {
-    document.getElementById('hdaSub').textContent = '⚠️ Thiết bị không hỗ trợ GPS';
+    setTextSafe('hdaSub', '⚠️ Thiết bị không hỗ trợ GPS');
     return;
   }
   navigator.geolocation.watchPosition(
@@ -1058,9 +1064,9 @@ function startDailyGps() {
       }
       lastTrackPos = { lat, lon };
 
-      document.getElementById('dailySpeedNum').textContent = speedKmh;
-      document.getElementById('dailyDistVal').textContent = dailyDistanceKm.toFixed(1) + ' km';
-      document.getElementById('dailyMaxReachedVal').textContent = dailyMaxSpeed + ' km/h';
+      setTextSafe('dailySpeedNum', speedKmh);
+      setTextSafe('dailyDistVal', dailyDistanceKm.toFixed(1) + ' km');
+      setTextSafe('dailyMaxReachedVal', dailyMaxSpeed + ' km/h');
 
       currentVehicleLngLat = [lon, lat];
       if (typeof heading === 'number' && !isNaN(heading)) {
@@ -1081,7 +1087,7 @@ function startDailyGps() {
       });
     },
     () => {
-      document.getElementById('hdaSub').textContent = '⚠️ Vui lòng bật quyền Vị trí (GPS) để đo tốc độ';
+      setTextSafe('hdaSub', '⚠️ Vui lòng bật quyền Vị trí (GPS) để đo tốc độ');
     },
     { enableHighAccuracy: true, maximumAge: 2000 }
   );
