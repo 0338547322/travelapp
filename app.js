@@ -1843,6 +1843,7 @@ function renderFocusTab() {
               <button class="hud-chip ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()">${wakeLockSentinel ? '🔆 Giữ sáng' : '🔅 Tắt sáng'}</button>
               <button class="hud-chip" onclick="openAlarmSheet('${active.id}')">⏰</button>
               <button class="hud-chip" onclick="speakCurrentStepBrief()" title="Đọc tóm tắt AI">🔊 AI</button>
+              <button class="hud-chip" onclick="quickSaveCameraFromCockpit()" title="Lưu điểm Camera/Biển báo tại vị trí hiện tại">📍 Cam</button>
               <button class="hud-chip" onclick="jumpToActiveInPlan()">☰</button>
             </div>
           </div>
@@ -2627,3 +2628,19 @@ if ('speechSynthesis' in window) {
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
+
+
+function quickSaveCameraFromCockpit() {
+  if (!window.RoadRadarEngine) return;
+  const res = RoadRadarEngine.addCustomPin({
+    type: 'camera',
+    limitMoto: 50,
+    limitCar: 60
+  });
+  if (res.ok) {
+    showToast(`📍 Đã lưu camera tại: ${res.pin.name}`);
+    speakVietnamese('Đã lưu điểm camera phạt nguội tại vị trí hiện tại.', true);
+  } else {
+    showToast('⚠️ ' + res.error);
+  }
+}
