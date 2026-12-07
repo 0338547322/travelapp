@@ -5,64 +5,72 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>PhượtNav Pro — Co-Pilot Hành Trình Thông Minh</title>
+  <meta name="theme-color" content="#060911" />
+  <title>PhượtNav Ultra AI — Trợ Lý Lái Xe & Điều Phối Thông Minh</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     /* ==========================================================================
        1. DESIGN TOKENS & MULTI-THEME ENGINE
        ========================================================================== */
     :root {
-      --bg-app: #f1f5f9;
+      --bg-app: #eef2f6;
       --bg-surface: #ffffff;
       --bg-subtle: #e2e8f0;
+      --bg-glass: rgba(255, 255, 255, 0.88);
       --text-main: #0f172a;
       --text-muted: #475569;
       --border: #cbd5e1;
       --accent: #0284c7;
+      --accent-2: #6366f1;
       --accent-soft: rgba(2, 132, 199, 0.12);
       --map-blue: #1d4ed8;
       --success: #059669;
       --warning: #d97706;
       --danger: #dc2626;
       --purple: #7c3aed;
-      --radius-xl: 22px;
-      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
       --radius-md: 12px;
       --font-main: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
       --base-size: 15.5px;
-      --anim: 0.24s;
+      --anim: 0.25s;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-top: env(safe-area-inset-top, 0px);
+      --shadow-card: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
     }
 
     [data-theme="dark"] {
-      --bg-app: #080c14;
-      --bg-surface: #111827;
+      --bg-app: #060911;
+      --bg-surface: #0f172a;
       --bg-subtle: #1e293b;
+      --bg-glass: rgba(15, 23, 42, 0.88);
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      --border: #273449;
+      --border: #263348;
       --accent: #38bdf8;
+      --accent-2: #818cf8;
       --accent-soft: rgba(56, 189, 248, 0.16);
       --map-blue: #2563eb;
       --success: #10b981;
       --warning: #fbbf24;
       --danger: #f87171;
-      --purple: #a78bfa;
+      --purple: #c084fc;
+      --shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
     }
 
     [data-theme="rpg"] {
-      --bg-app: #181210;
-      --bg-surface: #251d1a;
-      --bg-subtle: #362924;
+      --bg-app: #16100e;
+      --bg-surface: #241b18;
+      --bg-subtle: #362823;
+      --bg-glass: rgba(36, 27, 24, 0.92);
       --text-main: #f5e6d3;
       --text-muted: #c4a98e;
       --border: #8c6239;
       --accent: #f59e0b;
+      --accent-2: #ef4444;
       --accent-soft: rgba(245, 158, 11, 0.18);
       --map-blue: #b45309;
       --success: #22c55e;
@@ -93,45 +101,76 @@
       color: var(--text-main);
       line-height: 1.45;
       min-height: 100dvh;
-      padding-top: calc(62px + var(--safe-top));
-      padding-bottom: calc(144px + var(--safe-bottom));
+      padding-top: calc(64px + var(--safe-top));
+      padding-bottom: calc(152px + var(--safe-bottom));
       overscroll-behavior-y: contain;
     }
 
     /* ==========================================================================
-       2. TOP BAR + SOS BUTTON
+       2. GLASS TOP BAR + AI VOICE & MINI PIP TOGGLES + SOS
        ========================================================================== */
     .top-bar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 40;
-      height: calc(58px + var(--safe-top));
-      padding: var(--safe-top) 12px 0;
-      background: var(--bg-surface);
+      height: calc(60px + var(--safe-top));
+      padding: var(--safe-top) 10px 0;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 8px;
+      display: flex; align-items: center; gap: 6px;
     }
 
     .trip-pill-select {
-      flex: 1; min-width: 0; height: 38px; padding: 0 12px;
+      flex: 1; min-width: 0; height: 36px; padding: 0 10px;
       border-radius: 99px; border: 1px solid var(--border);
       background: var(--bg-subtle); color: var(--text-main);
-      font-family: inherit; font-weight: 700; font-size: 0.84rem;
+      font-family: inherit; font-weight: 700; font-size: 0.8rem;
       text-overflow: ellipsis;
+    }
+
+    .top-icon-btn {
+      height: 36px; padding: 0 10px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main);
+      font-weight: 800; font-size: 0.74rem; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .top-icon-btn.voice-on {
+      background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: var(--success);
     }
 
     .sos-btn {
       height: 36px; padding: 0 11px; border-radius: 99px; border: none;
-      background: var(--danger); color: #fff; font-weight: 800; font-size: 0.76rem;
-      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff;
+      font-weight: 800; font-size: 0.75rem; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
     }
 
     /* ==========================================================================
-       3. VIEW CONTAINERS & CARDS
+       3. FLOATING MINI POPUP (PICTURE-IN-PICTURE OVERLAY KHI DÙNG GG MAPS)
+       ========================================================================== */
+    .pip-overlay {
+      position: fixed; bottom: calc(122px + var(--safe-bottom)); right: 12px; left: 12px;
+      max-width: 440px; margin: 0 auto; z-index: 55;
+      background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+      border: 2px solid #38bdf8; border-radius: 20px;
+      padding: 12px 14px; box-shadow: 0 20px 45px rgba(0,0,0,0.65);
+      backdrop-filter: blur(16px); display: none;
+      animation: fadeUp 0.2s ease;
+    }
+    .pip-overlay.open { display: block; }
+    .pip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.72rem; }
+    .pip-title { font-weight: 800; font-size: 0.98rem; color: #38bdf8; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pip-meta { display: flex; gap: 8px; font-family: var(--font-mono); font-size: 0.72rem; color: #cbd5e1; margin-bottom: 10px; flex-wrap: wrap; }
+
+    /* ==========================================================================
+       4. VIEW CONTAINERS & CARDS
        ========================================================================== */
     .view-section {
-      display: none; padding: 12px 14px; max-width: 640px; margin: 0 auto;
+      display: none; padding: 12px 14px; max-width: 660px; margin: 0 auto;
     }
-    .view-section.active { display: block; animation: fadeUp var(--anim) ease; }
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .view-section.active { display: block; animation: fadeUp var(--anim) cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     .card {
       background: var(--bg-surface);
@@ -139,199 +178,274 @@
       border-radius: var(--radius-lg);
       padding: 15px;
       margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
     }
 
     .card-header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px; gap: 8px;
+      margin-bottom: 10px; gap: 8px;
     }
-
-    .card-title { font-size: 0.96rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+    .card-title { font-size: 0.95rem; font-weight: 800; display: flex; align-items: center; gap: 7px; }
 
     /* ==========================================================================
-       4. TAB 1: DASHBOARD TỔNG QUAN
+       5. AI SMART BANNER & CO-PILOT COCKPIT PRO
+       ========================================================================== */
+    .ai-insight-card {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(2, 132, 199, 0.14));
+      border: 1.5px solid var(--accent-2);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .ai-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 6px;
+      background: var(--accent-2); color: #fff; margin-bottom: 6px;
+    }
+
+    .cockpit-hud {
+      background: linear-gradient(160deg, var(--bg-surface) 0%, var(--accent-soft) 100%);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius-xl);
+      padding: 15px;
+      margin-bottom: 12px;
+      box-shadow: 0 16px 36px -10px rgba(2, 132, 199, 0.25);
+    }
+
+    .hud-top-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      margin-bottom: 10px; flex-wrap: wrap;
+    }
+
+    .live-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.71rem; font-weight: 800; text-transform: uppercase;
+      padding: 5px 10px; border-radius: 99px;
+      background: var(--accent); color: #fff;
+    }
+    [data-theme="rpg"] .live-tag { color: #181210; }
+    .blink-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+
+    .hud-pills { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .hud-chip {
+      font-size: 0.71rem; font-weight: 700; padding: 5px 9px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .hud-chip.on { background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: var(--success); }
+
+    /* 4-Cell Live Telemetry (GPS Speed, Current GPS Weather, Dest Weather, Fatigue/Timer) */
+    .telemetry-grid-4 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+      margin-bottom: 11px;
+    }
+    .tele-cell {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 8px 10px;
+    }
+    .tele-cell .t-lbl { font-size: 0.66rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .tele-cell .t-val { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 800; color: var(--text-main); margin-top: 2px; }
+    .tele-cell .t-sub { font-size: 0.68rem; color: var(--text-muted); margin-top: 1px; }
+
+    /* Route Vector Visualizer */
+    .route-vector {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 12px; margin-bottom: 10px;
+    }
+    .rv-point { display: flex; align-items: flex-start; gap: 9px; }
+    .rv-dot-start { width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid var(--text-muted); margin-top: 4px; flex-shrink: 0; }
+    .rv-dot-end { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); margin-top: 4px; flex-shrink: 0; }
+    .rv-line { width: 2px; height: 14px; border-left: 2px dashed var(--accent); margin: 3px 0 3px 4px; }
+
+    .hero-dest { font-size: 1.2rem; font-weight: 800; line-height: 1.26; color: var(--text-main); }
+    .address-box {
+      background: var(--bg-subtle); border-left: 4px solid var(--accent);
+      padding: 9px 11px; border-radius: var(--radius-md); font-size: 0.83rem; margin-bottom: 9px;
+    }
+    .note-box {
+      background: rgba(124, 58, 237, 0.11); border-left: 4px solid var(--purple);
+      padding: 9px 11px; border-radius: var(--radius-md); font-size: 0.8rem; margin-bottom: 9px;
+    }
+    .fuel-banner {
+      padding: 8px 11px; border-radius: var(--radius-md);
+      background: rgba(217, 119, 6, 0.14); color: var(--warning);
+      font-size: 0.78rem; font-weight: 700; margin-bottom: 9px;
+    }
+    .fatigue-banner {
+      padding: 9px 11px; border-radius: var(--radius-md);
+      background: rgba(220, 38, 38, 0.14); border: 1px solid var(--danger); color: var(--danger);
+      font-size: 0.79rem; font-weight: 800; margin-bottom: 9px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    .queue-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 0; border-bottom: 1px dashed var(--border);
+    }
+    .queue-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    /* ==========================================================================
+       6. DASHBOARD & TIMELINE STYLES
        ========================================================================== */
     .overview-hero {
-      background: linear-gradient(135deg, var(--accent), var(--map-blue));
-      color: #fff;
-      border-radius: var(--radius-xl);
-      padding: 18px 16px;
-      margin-bottom: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border-radius: var(--radius-xl);
+      padding: 18px 16px; margin-bottom: 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 14px 30px -8px rgba(2, 132, 199, 0.4);
     }
-
-    [data-theme="rpg"] .overview-hero {
-      background: linear-gradient(135deg, #92400e, #451a03);
-      border: 2px solid var(--accent);
-    }
-
-    .ring-wrap { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
-    .ring-wrap svg { transform: rotate(-90deg); width: 84px; height: 84px; }
+    .ring-wrap { position: relative; width: 82px; height: 82px; flex-shrink: 0; }
+    .ring-wrap svg { transform: rotate(-90deg); width: 82px; height: 82px; }
     .ring-text {
       position: absolute; inset: 0; display: flex; flex-direction: column;
       align-items: center; justify-content: center; font-family: var(--font-mono);
-      font-weight: 800; font-size: 0.95rem;
+      font-weight: 800; font-size: 0.92rem;
     }
-
     .kpi-grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
     .kpi-box {
       background: var(--bg-surface); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 12px;
+      border-radius: var(--radius-md); padding: 12px; box-shadow: var(--shadow-card);
     }
-    .kpi-box .lbl { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-bottom: 3px; }
-    .kpi-box .val { font-size: 1.1rem; font-weight: 800; font-family: var(--font-mono); }
+    .kpi-box .lbl { font-size: 0.73rem; color: var(--text-muted); font-weight: 600; margin-bottom: 3px; }
+    .kpi-box .val { font-size: 1.04rem; font-weight: 800; font-family: var(--font-mono); }
 
     .bar-row { margin-bottom: 10px; }
-    .bar-row:last-child { margin-bottom: 0; }
     .bar-meta { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; }
     .bar-track { height: 9px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.4s ease; }
+    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 
-    /* ==========================================================================
-       5. TAB 2: CO-PILOT HÀNH TRÌNH
-       ========================================================================== */
-    .hero-nav-card {
-      background: var(--bg-surface);
+    .sticky-filter {
+      position: sticky; top: calc(60px + var(--safe-top)); z-index: 30;
+      background: var(--bg-app); padding: 4px 0 10px;
+    }
+    .day-scroll, .cat-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .day-scroll::-webkit-scrollbar, .cat-scroll::-webkit-scrollbar { display: none; }
+    .day-scroll { padding-bottom: 8px; }
+    .cat-scroll { padding-top: 7px; }
+    .day-chip {
+      min-height: 35px; padding: 0 13px; border-radius: 99px;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);
+      font-weight: 700; font-size: 0.77rem; white-space: nowrap; cursor: pointer;
+    }
+    .day-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .cat-pill {
+      padding: 4px 10px; border-radius: 8px; font-size: 0.72rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);
+      white-space: nowrap; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .day-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--bg-subtle); padding: 9px 13px; border-radius: var(--radius-md);
+      margin: 12px 0 10px; font-size: 0.8rem; font-weight: 800;
+    }
+    .tl-wrapper { position: relative; padding-left: 22px; }
+    .tl-wrapper::before {
+      content: ''; position: absolute; left: 7px; top: 14px; bottom: 14px;
+      width: 2.5px; background: var(--border); border-radius: 99px;
+    }
+    .tl-node { position: relative; margin-bottom: 11px; }
+    .tl-dot {
+      position: absolute; left: -21px; top: 16px;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--bg-surface); border: 3px solid var(--text-muted); z-index: 2;
+    }
+    .tl-node.is-active .tl-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .tl-node.is-done .tl-dot { border-color: var(--success); background: var(--success); }
+
+    .timeline-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 13px; box-shadow: var(--shadow-card);
+    }
+    .tl-node.is-active .timeline-card {
       border: 2px solid var(--accent);
-      border-radius: var(--radius-xl);
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 10px 26px -6px rgba(0,0,0,0.09);
+      background: linear-gradient(135deg, var(--accent-soft), var(--bg-surface) 48%);
     }
+    .tl-node.is-done .timeline-card { opacity: 0.72; }
 
-    .live-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .live-tag {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 0.74rem; font-weight: 800; text-transform: uppercase;
-      padding: 5px 10px; border-radius: 99px;
-      background: var(--accent-soft); color: var(--accent);
+    .cat-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.67rem; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+      background: var(--bg-subtle); color: var(--text-main);
     }
-    .blink-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.4s infinite; }
-    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
-
-    .wake-btn {
-      font-size: 0.74rem; font-weight: 700; padding: 5px 10px; border-radius: 99px;
-      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text-main); cursor: pointer;
-    }
-    .wake-btn.on { background: rgba(16, 185, 129, 0.16); border-color: var(--success); color: var(--success); }
-
-    .hero-dest { font-size: 1.32rem; font-weight: 800; line-height: 1.28; margin-bottom: 10px; }
-    .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .mini-stat { background: var(--bg-subtle); padding: 8px 10px; border-radius: var(--radius-md); }
-    .mini-stat span { display: block; font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
-    .mini-stat strong { font-size: 0.85rem; font-family: var(--font-mono); }
-
-    .address-box {
-      background: var(--bg-subtle); border-left: 4px solid var(--accent);
-      padding: 10px 12px; border-radius: var(--radius-md); font-size: 0.86rem; margin-bottom: 10px;
-    }
-    .note-box {
-      background: rgba(124, 58, 237, 0.1); border-left: 4px solid var(--purple);
-      padding: 9px 12px; border-radius: var(--radius-md); font-size: 0.82rem; margin-bottom: 10px;
-    }
-    .fuel-banner {
-      padding: 9px 12px; border-radius: var(--radius-md);
-      background: rgba(217, 119, 6, 0.14); color: var(--warning);
-      font-size: 0.8rem; font-weight: 700; margin-bottom: 10px;
-    }
+    .state-pill { font-size: 0.67rem; font-weight: 800; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; }
+    .st-chua { background: var(--bg-subtle); color: var(--text-muted); }
+    .st-dang { background: var(--accent); color: #fff; }
+    .st-da { background: rgba(5, 150, 105, 0.16); color: var(--success); }
 
     /* ==========================================================================
-       6. BUTTONS & INPUTS
+       7. BUTTONS, INPUTS, ALARM PRESETS & BOTTOM SHEETS
        ========================================================================== */
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      min-height: 48px; padding: 0 14px; border-radius: var(--radius-md);
-      border: none; font-family: inherit; font-weight: 700; font-size: 0.92rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 13px; border-radius: var(--radius-md);
+      border: none; font-family: inherit; font-weight: 700; font-size: 0.88rem;
       cursor: pointer; text-decoration: none; transition: transform 0.12s ease;
     }
     .btn:active { transform: scale(0.96); }
-    .btn-primary { background: var(--accent); color: #fff; }
-    [data-theme="rpg"] .btn-primary { color: #181210; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
+    [data-theme="rpg"] .btn-primary { background: var(--accent); color: #181210; }
     .btn-map { background: var(--map-blue); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
     .btn-subtle { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
     .btn-danger { background: rgba(220, 38, 38, 0.14); color: var(--danger); }
     .btn-danger-solid { background: var(--danger); color: #fff; }
-    .btn-sm { min-height: 38px; padding: 0 11px; font-size: 0.8rem; }
+    .btn-sm { min-height: 36px; padding: 0 10px; font-size: 0.78rem; }
+    .btn-xs { min-height: 30px; padding: 0 8px; font-size: 0.72rem; border-radius: 8px; }
 
     .mobile-input {
       width: 100%; height: 42px; padding: 0 12px; border-radius: var(--radius-md);
       border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main);
-      font-family: inherit; font-size: 0.88rem;
+      font-family: inherit; font-size: 0.86rem;
     }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
-    /* ==========================================================================
-       7. TAB 3: TIMELINE LIST
-       ========================================================================== */
-    .sticky-filter {
-      position: sticky; top: calc(58px + var(--safe-top)); z-index: 30;
-      background: var(--bg-app); padding: 4px 0 10px;
+    .alarm-preset {
+      padding: 12px 8px; border-radius: var(--radius-md); border: 2px solid var(--border);
+      background: var(--bg-subtle); text-align: center; font-weight: 800; font-size: 0.82rem; cursor: pointer;
     }
-    .day-scroll { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
-    .day-scroll::-webkit-scrollbar { display: none; }
-    .day-chip {
-      min-height: 35px; padding: 0 13px; border-radius: 99px;
-      border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-muted);
-      font-weight: 700; font-size: 0.78rem; white-space: nowrap; cursor: pointer;
-    }
-    .day-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    [data-theme="rpg"] .day-chip.active { color: #181210; }
+    .alarm-preset.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-    .timeline-card {
-      background: var(--bg-surface); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); padding: 13px; margin-bottom: 10px;
-    }
-    .timeline-card.is-active { border: 2px solid var(--accent); background: linear-gradient(135deg, var(--accent-soft), var(--bg-surface) 45%); }
-    .timeline-card.is-done { opacity: 0.68; }
-
-    .state-pill { font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; }
-    .st-chua { background: var(--bg-subtle); color: var(--text-muted); }
-    .st-dang { background: var(--accent); color: #fff; }
-    [data-theme="rpg"] .st-dang { color: #181210; }
-    .st-da { background: rgba(5, 150, 105, 0.16); color: var(--success); }
-
-    /* ==========================================================================
-       8. TAB 4: CHECKLIST, EXPENSE LEDGER & SETTINGS
-       ========================================================================== */
     .check-item {
       display: flex; align-items: center; gap: 10px; padding: 10px 0;
       border-bottom: 1px dashed var(--border); cursor: pointer;
     }
-    .check-item:last-child { border-bottom: none; }
-    .check-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--success); flex-shrink: 0; }
+    .check-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--success); }
     .check-item.checked span { text-decoration: line-through; color: var(--text-muted); }
 
     .option-tile {
-      min-height: 58px; padding: 8px 6px; border-radius: var(--radius-md);
+      min-height: 56px; padding: 8px 6px; border-radius: var(--radius-md);
       border: 2px solid var(--border); background: var(--bg-subtle);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+      text-align: center; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
     .option-tile.selected { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 
-    /* SOS Contact Item */
     .sos-contact-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 9px 10px; border-radius: var(--radius-md); background: var(--bg-subtle);
-      margin-bottom: 7px;
+      padding: 9px 10px; border-radius: var(--radius-md); background: var(--bg-subtle); margin-bottom: 7px;
     }
 
     /* ==========================================================================
-       9. BOTTOM THUMB DOCK + 4-TAB NAVIGATION
+       8. BOTTOM THUMB DOCK + 4-TAB NAVIGATION
        ========================================================================== */
     .bottom-stack {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
-      background: var(--bg-surface); border-top: 1px solid var(--border);
-      padding-bottom: var(--safe-bottom); box-shadow: 0 -6px 24px rgba(0,0,0,0.09);
+      background: var(--bg-glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); padding-bottom: var(--safe-bottom);
+      box-shadow: 0 -6px 24px rgba(0,0,0,0.09);
     }
     .thumb-action-bar {
-      max-width: 640px; margin: 0 auto; padding: 8px 12px;
+      max-width: 660px; margin: 0 auto; padding: 8px 12px;
       display: flex; gap: 8px; border-bottom: 1px solid var(--border);
     }
-    .tab-bar { max-width: 640px; margin: 0 auto; height: 56px; display: flex; }
+    .tab-bar { max-width: 660px; margin: 0 auto; height: 56px; display: flex; }
     .tab-item {
       flex: 1; border: none; background: transparent; color: var(--text-muted);
       font-family: inherit; display: flex; flex-direction: column;
@@ -341,16 +455,13 @@
     .tab-item .tab-ico { font-size: 1.2rem; line-height: 1; }
     .tab-item.active { color: var(--accent); }
 
-    /* ==========================================================================
-       10. BOTTOM SHEETS & TOAST
-       ========================================================================== */
     .sheet-backdrop {
-      position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 23, 0.68);
-      backdrop-filter: blur(3px); display: none; align-items: flex-end; justify-content: center;
+      position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 23, 0.7);
+      backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center;
     }
     .sheet-backdrop.open { display: flex; }
     .bottom-sheet {
-      width: 100%; max-width: 640px; max-height: 88dvh; overflow-y: auto;
+      width: 100%; max-width: 660px; max-height: 88dvh; overflow-y: auto;
       background: var(--bg-surface); border-top-left-radius: 24px; border-top-right-radius: 24px;
       padding: 12px 16px calc(20px + var(--safe-bottom));
       animation: slideUp var(--anim) cubic-bezier(0.22, 1, 0.36, 1);
@@ -362,25 +473,41 @@
     .field-group label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
 
     .toast {
-      position: fixed; top: calc(66px + var(--safe-top)); left: 50%;
+      position: fixed; top: calc(68px + var(--safe-top)); left: 50%;
       transform: translateX(-50%) translateY(-14px);
       background: var(--text-main); color: var(--bg-surface);
       padding: 9px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 700;
-      z-index: 80; opacity: 0; pointer-events: none; transition: all 0.22s ease;
-      max-width: 90vw; text-align: center;
+      z-index: 85; opacity: 0; pointer-events: none; transition: all 0.22s ease;
+      max-width: 92vw; text-align: center; box-shadow: 0 8px 20px rgba(0,0,0,0.22);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
-<body data-theme="light" data-motion="full" data-hand="right" data-scale="normal">
+<body data-theme="dark" data-motion="full" data-hand="right" data-scale="normal">
 
   <!-- TOP BAR -->
   <header class="top-bar thumb-row">
     <select id="tripSelect" class="trip-pill-select" onchange="switchTrip(this.value)"></select>
+    <button id="voiceToggleBtn" class="top-icon-btn voice-on" onclick="toggleAiVoice()" title="Bật/tắt Trợ lý giọng nói AI">🔊 AI Voice</button>
+    <button class="top-icon-btn" onclick="togglePipOverlay()" title="Thu gọn Popup nổi">🗗 Popup</button>
     <button class="sos-btn" onclick="openSheet('sosSheet')">🆘 SOS</button>
   </header>
 
   <div id="toast" class="toast"></div>
+
+  <!-- ==========================================================================
+       FLOATING MINI POPUP (PICTURE-IN-PICTURE OVERLAY KHI DÙNG GG MAPS)
+       ========================================================================== -->
+  <div id="pipOverlay" class="pip-overlay">
+    <div class="pip-header">
+      <span style="font-weight:800; color:#38bdf8;">🧭 PHƯỢTNAV MINI CO-PILOT</span>
+      <div style="display:flex; gap:6px;">
+        <button onclick="speakCurrentStatus()" style="background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">🔊 Đọc</button>
+        <button onclick="togglePipOverlay(false)" style="background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; padding:2px 7px; font-size:0.7rem; cursor:pointer;">✕</button>
+      </div>
+    </div>
+    <div id="pipContent"></div>
+  </div>
 
   <!-- ==========================================================================
        TAB 1: TỔNG QUAN CHUYẾN ĐI
@@ -390,51 +517,56 @@
   </section>
 
   <!-- ==========================================================================
-       TAB 2: HÀNH TRÌNH (CO-PILOT CHỈ ĐƯỜNG TRỰC TIẾP)
+       TAB 2: HÀNH TRÌNH (CO-PILOT AI COCKPIT PRO)
        ========================================================================== -->
   <section id="view-now" class="view-section">
+    <div id="aiCopilotBriefing"></div>
     <div id="focusHeroArea"></div>
     <div id="upNextArea"></div>
   </section>
 
   <!-- ==========================================================================
-       TAB 3: LỊCH TRÌNH (TIMELINE & CRUD)
+       TAB 3: LỊCH TRÌNH (SMART VISUAL TIMELINE + ALARM + AI OPTIMIZER)
        ========================================================================== -->
   <section id="view-plan" class="view-section">
     <div class="sticky-filter">
       <div class="day-scroll" id="dayChips"></div>
       <div style="display:flex; gap:8px;" class="thumb-row">
         <input type="search" id="searchInput" class="mobile-input" placeholder="Tìm điểm đến, đổ xăng, quán ăn..." oninput="renderPlanTab()">
-        <select id="statusFilter" class="mobile-input" style="width:124px; flex-shrink:0;" onchange="renderPlanTab()">
+        <select id="statusFilter" class="mobile-input" style="width:118px; flex-shrink:0;" onchange="renderPlanTab()">
           <option value="all">Tất cả</option>
           <option value="chưa đi">Chưa đi</option>
           <option value="đang đi">Đang đi</option>
           <option value="đã đi">Đã đi</option>
         </select>
       </div>
+      <div class="cat-scroll" id="catFilterBar"></div>
     </div>
     <div id="timelineContainer"></div>
   </section>
 
   <!-- ==========================================================================
-       TAB 4: TIỆN ÍCH (SỔ CHI TIÊU, CHECKLIST, EXCEL & GIAO DIỆN)
+       TAB 4: TIỆN ÍCH (SỔ CHI TIÊU AI, CHECKLIST, VOICE LOG, EXCEL & GIAO DIỆN)
        ========================================================================== -->
   <section id="view-more" class="view-section">
-    <!-- 1. Sổ chi tiêu nhanh & Chia tiền nhóm -->
+    <!-- AI Voice Expense & Receipt Logger -->
     <div class="card">
       <div class="card-header">
-        <div class="card-title">💸 Sổ chi tiêu & Chia tiền nhóm</div>
+        <div class="card-title">💸 Sổ chi tiêu AI & Chia tiền nhóm</div>
         <div style="display:flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:700;">
-          <span>Số người:</span>
-          <input type="number" id="groupSizeInput" min="1" max="50" value="2" class="mobile-input" style="width:58px; height:32px; padding:0 8px; text-align:center;" onchange="updateGroupSize(this.value)">
+          <span>Nhóm:</span>
+          <input type="number" id="groupSizeInput" min="1" max="50" value="2" class="mobile-input" style="width:54px; height:32px; padding:0 6px; text-align:center;" onchange="updateGroupSize(this.value)">
         </div>
       </div>
       <div class="row-2" style="margin-bottom:10px;">
-        <div class="mini-stat"><span>Tổng đã chi thực tế</span><strong id="expTotalText" style="color:var(--success);">0đ</strong></div>
-        <div class="mini-stat"><span>Chia bình quân / người</span><strong id="expPerPersonText" style="color:var(--accent);">0đ</strong></div>
+        <div class="tele-cell"><div class="t-lbl">Tổng đã chi</div><div class="t-val" id="expTotalText" style="color:var(--success);">0đ</div></div>
+        <div class="tele-cell"><div class="t-lbl">Chia / người</div><div class="t-val" id="expPerPersonText" style="color:var(--accent);">0đ</div></div>
       </div>
+      <button class="btn btn-subtle btn-sm" style="width:100%; margin-bottom:8px; border-color:var(--accent-2); color:var(--accent);" onclick="startVoiceExpense()">
+        🎙️ Nói để ghi chi tiêu (VD: "Đổ xăng 70 nghìn")
+      </button>
       <div class="row-2" style="margin-bottom:8px;">
-        <input type="text" id="expNoteInput" class="mobile-input" placeholder="Khoản chi (VD: Xăng, Bánh căn)">
+        <input type="text" id="expNoteInput" class="mobile-input" placeholder="Khoản chi (VD: Bánh căn)">
         <input type="number" inputmode="numeric" id="expAmtInput" class="mobile-input" placeholder="Số tiền (VNĐ)">
       </div>
       <div style="display:flex; gap:8px; margin-bottom:10px;" class="thumb-row">
@@ -446,25 +578,25 @@
         </select>
         <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="addQuickExpense()">＋ Ghi chi</button>
       </div>
-      <div id="expenseListArea" style="max-height:180px; overflow-y:auto;"></div>
+      <div id="expenseListArea" style="max-height:170px; overflow-y:auto;"></div>
     </div>
 
-    <!-- 2. Checklist Hành trang & Trả phòng -->
+    <!-- AI Smart Checklist -->
     <div class="card">
       <div class="card-header">
-        <div class="card-title">🎒 Checklist hành trang & Rời phòng</div>
+        <div class="card-title">🎒 Checklist hành trang thông minh</div>
         <span id="packProgressBadge" style="font-family:var(--font-mono); font-size:0.78rem; font-weight:800; color:var(--success);">0/0</span>
       </div>
       <div id="checklistArea"></div>
       <div style="display:flex; gap:8px; margin-top:10px;" class="thumb-row">
-        <input type="text" id="newPackInput" class="mobile-input" placeholder="Thêm đồ cần mang (VD: Áo mưa bộ)...">
+        <input type="text" id="newPackInput" class="mobile-input" placeholder="Thêm đồ cần mang...">
         <button class="btn btn-subtle btn-sm" onclick="addPackItem()">＋ Thêm</button>
       </div>
     </div>
 
-    <!-- 3. Đồng bộ Excel & Quản lý chuyến đi -->
+    <!-- Excel & Trip Management -->
     <div class="card">
-      <div class="card-title" style="margin-bottom:10px;">📊 Đồng bộ Excel & Chuyến đi</div>
+      <div class="card-title" style="margin-bottom:10px;">📊 Đồng bộ Excel & Quản lý chuyến đi</div>
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
         <label class="btn btn-primary" style="width:100%;">
           📥 Tải lên file Excel (.xlsx)
@@ -485,9 +617,9 @@
       </div>
     </div>
 
-    <!-- 4. Cá nhân hóa giao diện -->
+    <!-- Personalization -->
     <div class="card">
-      <div class="card-title" style="margin-bottom:10px;">🎨 Cá nhân hóa giao diện Mobile</div>
+      <div class="card-title" style="margin-bottom:10px;">🎨 Cá nhân hóa giao diện & Giọng đọc AI</div>
       <div class="row-3" style="margin-bottom:10px;">
         <div class="option-tile" id="pref-theme-light" onclick="updatePref('theme','light')">☀️<br>Sáng</div>
         <div class="option-tile" id="pref-theme-dark" onclick="updatePref('theme','dark')">🌙<br>Tối (Đêm)</div>
@@ -530,7 +662,41 @@
   </div>
 
   <!-- ==========================================================================
-       BOTTOM SHEET 1: XÁC NHẬN BẮT ĐẦU HÀNH TRÌNH
+       BOTTOM SHEET: ĐẶT BÁO THỨC NATIVE ANDROID / IOS THEO LỊCH TRÌNH
+       ========================================================================== -->
+  <div class="sheet-backdrop" id="alarmSheet">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 style="font-size:1.05rem;">⏰ Đặt báo thức lên điện thoại</h3>
+        <button class="btn btn-subtle btn-sm" onclick="closeSheet('alarmSheet')">✕</button>
+      </div>
+      <div id="alarmStepInfo" class="address-box" style="margin-bottom:12px;"></div>
+      <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:8px;">Chọn thời điểm đổ chuông:</label>
+      <div class="row-2" style="margin-bottom:8px;">
+        <div class="alarm-preset selected" id="al-opt-0" onclick="selectAlarmOffset(0)">⏰ Đúng giờ<br><span id="al-time-0" style="font-family:var(--font-mono); font-size:0.75rem;"></span></div>
+        <div class="alarm-preset" id="al-opt-15" onclick="selectAlarmOffset(15)">🔔 Trước 15 phút<br><span id="al-time-15" style="font-family:var(--font-mono); font-size:0.75rem;"></span></div>
+      </div>
+      <div class="row-2" style="margin-bottom:12px;">
+        <div class="alarm-preset" id="al-opt-30" onclick="selectAlarmOffset(30)">⚡ Trước 30 phút<br><span id="al-time-30" style="font-family:var(--font-mono); font-size:0.75rem;"></span></div>
+        <div class="alarm-preset" id="al-opt-custom" onclick="selectAlarmOffset(-1)">🎛️ Tùy chỉnh phút<br><span style="font-size:0.72rem; color:var(--text-muted);">Nhập số phút</span></div>
+      </div>
+      <div id="customAlarmWrap" style="display:none; margin-bottom:12px;">
+        <input type="number" id="customAlarmMin" class="mobile-input" placeholder="Nhập số phút báo trước (VD: 45)" value="45" oninput="updateAlarmPreview()">
+      </div>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:12px;">
+        📱 <b>Android:</b> Mở thẳng app Đồng hồ hệ thống & tự điền giờ báo thức.<br>
+        🍎 <b>iPhone / iOS:</b> Tự động tải sự kiện báo thức chuẩn `.ics` vào Lịch Apple kèm chuông nhắc đúng giờ.
+      </p>
+      <div class="row-2 thumb-row">
+        <button class="btn btn-subtle" onclick="closeSheet('alarmSheet')">Hủy</button>
+        <button class="btn btn-primary" onclick="executeNativeAlarm()">✓ OK, Cài báo thức ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       BOTTOM SHEET: XÁC NHẬN BẮT ĐẦU HÀNH TRÌNH
        ========================================================================== -->
   <div class="sheet-backdrop" id="promptSheet">
     <div class="bottom-sheet">
@@ -548,7 +714,7 @@
   </div>
 
   <!-- ==========================================================================
-       BOTTOM SHEET 2: XÁC NHẬN ĐÃ ĐẾN NƠI
+       BOTTOM SHEET: XÁC NHẬN ĐÃ ĐẾN NƠI + AUTO NEXT
        ========================================================================== -->
   <div class="sheet-backdrop" id="arriveSheet">
     <div class="bottom-sheet">
@@ -566,7 +732,11 @@
         <label>Ghi chú nhanh thực địa (tùy chọn)</label>
         <input type="text" id="arriveNoteInput" class="mobile-input" placeholder="VD: Quán ngon, gửi xe đầu hẻm...">
       </div>
-      <div class="row-2 thumb-row" style="margin-top:12px;">
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; font-weight:700; margin:10px 0 12px; cursor:pointer;">
+        <input type="checkbox" id="autoNextCheck" checked style="width:18px; height:18px; accent-color:var(--accent);">
+        <span>Tự động kích hoạt chặng kế tiếp & đọc chỉ dẫn AI</span>
+      </label>
+      <div class="row-2 thumb-row">
         <button class="btn btn-subtle" onclick="closeSheet('arriveSheet')">Chưa đến</button>
         <button class="btn btn-success" onclick="confirmArrive()">✓ Đã đến nơi</button>
       </div>
@@ -574,7 +744,7 @@
   </div>
 
   <!-- ==========================================================================
-       BOTTOM SHEET 3: SOS & GỬI SMS TỌA ĐỘ HÀNG LOẠT (KHÔNG CẦN 4G)
+       BOTTOM SHEET: SOS & GỬI SMS TỌA ĐỘ HÀNG LOẠT (KHÔNG CẦN 4G)
        ========================================================================== -->
   <div class="sheet-backdrop" id="sosSheet">
     <div class="bottom-sheet">
@@ -583,15 +753,11 @@
         <h3 style="font-size:1.05rem; color:var(--danger);">🆘 SOS & Gửi SMS Tọa Độ Hàng Loạt</h3>
         <button class="btn btn-subtle btn-sm" onclick="closeSheet('sosSheet')">✕</button>
       </div>
-
-      <!-- Gọi khẩn cấp toàn quốc -->
       <div class="row-3" style="margin-bottom:14px;">
         <a href="tel:113" class="btn btn-danger btn-sm">📞 113 CSGT</a>
         <a href="tel:115" class="btn btn-danger btn-sm">🚑 115 Cấp cứu</a>
         <a href="tel:114" class="btn btn-danger btn-sm">🚒 114 Cứu nạn</a>
       </div>
-
-      <!-- Danh sách SĐT nhận SMS khẩn cấp -->
       <div class="field-group">
         <label>Danh sách SĐT nhận SMS tọa độ (Người đi cùng, Gia đình, Cứu hộ)</label>
         <div id="sosContactsList" style="margin-bottom:8px;"></div>
@@ -601,22 +767,18 @@
           <button type="button" class="btn btn-subtle btn-sm" onclick="addSosContact()">＋ Thêm</button>
         </div>
       </div>
-
-      <!-- Nút gửi SMS hàng loạt -->
       <button class="btn btn-danger-solid" style="width:100%; margin-top:4px;" onclick="sendBulkSmsGps()">
         📩 Gửi SMS tọa độ tới tất cả SĐT đã lưu (Không cần 4G)
       </button>
-
       <button class="btn btn-subtle btn-sm" style="width:100%; margin-top:8px;" onclick="copyGpsLocation()">
         📋 Chỉ lấy & Copy tọa độ GPS (Dự phòng)
       </button>
-
       <p id="gpsStatusText" style="font-size:0.78rem; color:var(--text-muted); margin-top:8px; text-align:center;"></p>
     </div>
   </div>
 
   <!-- ==========================================================================
-       BOTTOM SHEET 4: THÊM / SỬA CHẶNG HÀNH TRÌNH
+       BOTTOM SHEET: THÊM / SỬA CHẶNG HÀNH TRÌNH
        ========================================================================== -->
   <div class="sheet-backdrop" id="editSheet">
     <div class="bottom-sheet">
@@ -651,7 +813,7 @@
           <div class="field-group"><label>Time lưu trú</label><input type="text" id="recTimeLuuTru" class="mobile-input"></div>
         </div>
         <div class="field-group"><label>Mục đích</label><input type="text" id="recMucDich" class="mobile-input"></div>
-        <div class="field-group"><label>Ghi chú thực địa (Field Note)</label><input type="text" id="recNote" class="mobile-input" placeholder="Lưu ý đường đi, gửi xe, món ngon..."></div>
+        <div class="field-group"><label>Ghi chú thực địa (Field Note)</label><input type="text" id="recNote" class="mobile-input"></div>
         <div class="row-2">
           <div class="field-group"><label>CP Ăn uống</label><input type="number" inputmode="numeric" id="recCpAnUong" class="mobile-input" value="0"></div>
           <div class="field-group"><label>CP Vui chơi</label><input type="number" inputmode="numeric" id="recCpVuiChoi" class="mobile-input" value="0"></div>
@@ -761,17 +923,30 @@
     ];
 
     /* ==========================================================================
-       STATE MANAGEMENT
+       STATE, AI CO-PILOT & TELEMETRY VARIABLES
        ========================================================================== */
-    const KEY_STATE = 'phuotnav_pro_v3';
-    const KEY_PREFS = 'phuotnav_prefs_v3';
+    const KEY_STATE = 'phuotnav_ultra_ai_v5';
+    const KEY_PREFS = 'phuotnav_prefs_v5';
 
     let appState = { activeTripId: 'trip_dalat_2026', sosContacts: [], trips: {} };
-    let userPrefs = { theme: 'light', motion: 'full', hand: 'right', scale: 'normal' };
+    let userPrefs = { theme: 'dark', motion: 'full', hand: 'right', scale: 'normal', aiVoice: true };
     let currentTab = 'dash';
     let selectedDay = 'ALL';
+    let selectedCat = 'ALL';
     let pendingStepId = null;
     let wakeLockSentinel = null;
+
+    // Live GPS & Dual-Zone Weather Radar State
+    let liveSpeedKmh = '--';
+    let liveCoords = null;
+    let currentGpsWeather = { temp: null, code: null, text: 'Đang định vị...', wind: 0 };
+    let destZoneWeather = { temp: 18, code: 1, text: '🌤️ 18°C Đà Lạt', zoneName: 'Đà Lạt' };
+    let lastSpokenAlert = '';
+    let lastWeatherFetchTime = 0;
+
+    // Native Alarm State
+    let alarmTargetStepId = null;
+    let alarmOffsetMin = 0;
 
     function initApp() {
       try {
@@ -785,9 +960,7 @@
         if (s && s.trips && Object.keys(s.trips).length > 0) appState = s;
       } catch (e) {}
 
-      if (!Array.isArray(appState.sosContacts)) {
-        appState.sosContacts = [];
-      }
+      if (!Array.isArray(appState.sosContacts)) appState.sosContacts = [];
 
       if (Object.keys(appState.trips).length === 0) {
         appState = {
@@ -808,6 +981,8 @@
       }
       renderSosContacts();
       renderAll();
+      startLiveGpsAndWeatherRadar();
+      setInterval(() => { if (currentTab === 'now' || document.getElementById('pipOverlay').classList.contains('open')) updateLegTimer(); }, 1000);
     }
 
     function saveState() { localStorage.setItem(KEY_STATE, JSON.stringify(appState)); }
@@ -817,6 +992,426 @@
       if (!t.packlist) t.packlist = JSON.parse(JSON.stringify(DEFAULT_PACKLIST));
       if (!t.groupSize) t.groupSize = 2;
       return t;
+    }
+
+    /* ==========================================================================
+       AI FEATURE 1: TRỢ LÝ GIỌNG NÓI TIẾNG VIỆT (WEB SPEECH SYNTHESIS)
+       ========================================================================== */
+    function speakVietnamese(text, force = false) {
+      if (!userPrefs.aiVoice && !force) return;
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'vi-VN';
+        utter.rate = 1.02;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function toggleAiVoice() {
+      userPrefs.aiVoice = !userPrefs.aiVoice;
+      localStorage.setItem(KEY_PREFS, JSON.stringify(userPrefs));
+      applyPrefs();
+      if (userPrefs.aiVoice) {
+        speakVietnamese('Trợ lý giọng nói Phượt Náp đã bật. Chúc bạn thượng lộ bình an!', true);
+        showToast('🔊 Đã bật Trợ lý giọng nói AI');
+      } else {
+        window.speechSynthesis?.cancel();
+        showToast('🔇 Đã tắt giọng đọc tự động');
+      }
+    }
+
+    function speakCurrentStatus() {
+      const active = getTrip().steps.find(s => s.trangThai === 'đang đi') || getTrip().steps.find(s => s.trangThai === 'chưa đi');
+      if (!active) return;
+      const msg = `Chặng hiện tại: ${active.diemDen}. Mục đích: ${active.mucDich || 'di chuyển'}. Thời tiết khu vực đến đang là ${destZoneWeather.text}. ${active.note ? 'Lưu ý: ' + active.note : ''}`;
+      speakVietnamese(msg, true);
+    }
+
+    /* ==========================================================================
+       AI FEATURE 2: RADAR THỜI TIẾT GPS KÉP & CẢNH BÁO CHUYỂN BIẾN BẰNG GIỌNG ĐỌC
+       ========================================================================== */
+    function inferDestinationCoords(step) {
+      if (!step) return { lat: 11.9404, lon: 108.4583, name: 'Đà Lạt' };
+      const txt = `${step.diemDen} ${step.diaChi}`.toLowerCase();
+      if (txt.includes('la ngà') || txt.includes('đồng nai') || txt.includes('xuân hòa')) return { lat: 11.1636, lon: 107.2564, name: 'Đồng Nai' };
+      if (txt.includes('đạ tẻh')) return { lat: 11.5642, lon: 107.5236, name: 'Đạ Tẻh' };
+      if (txt.includes('bảo lâm') || txt.includes('bảo lộc')) return { lat: 11.5480, lon: 107.8077, name: 'Bảo Lộc' };
+      if (txt.includes('cầu đất') || txt.includes('xuân trường') || txt.includes('săn mây')) return { lat: 11.8845, lon: 108.5562, name: 'Cầu Đất' };
+      if (txt.includes('ninh sơn') || txt.includes('ninh thuận') || txt.includes('cà ná') || txt.includes('khánh hòa')) return { lat: 11.5643, lon: 108.9886, name: 'Ven biển Ninh Thuận' };
+      if (txt.includes('bàu trắng') || txt.includes('mũi né') || txt.includes('hàm kiệm') || txt.includes('hòa thắng')) return { lat: 10.9333, lon: 108.2872, name: 'Bàu Trắng - Mũi Né' };
+      if (txt.includes('hồ chí minh') || txt.includes('bùi thị cội')) return { lat: 10.9167, lon: 106.7667, name: 'TP.HCM' };
+      return { lat: 11.9404, lon: 108.4583, name: 'Đà Lạt' };
+    }
+
+    function decodeWeatherCode(code, temp) {
+      if (code >= 95) return { icon: '⛈️', desc: 'Dông sét nguy hiểm', severe: true };
+      if (code >= 61) return { icon: '🌧️', desc: 'Mưa rào', severe: true };
+      if (code >= 51) return { icon: '🌦️', desc: 'Mưa phùn / Sương ướt', severe: true };
+      if (code >= 45) return { icon: '🌫️', desc: 'Sương mù dày', severe: true };
+      if (temp <= 14) return { icon: '🥶', desc: 'Trời rất lạnh', severe: true };
+      if (temp >= 34) return { icon: '🥵', desc: 'Nắng nóng gắt', severe: true };
+      if (code >= 2) return { icon: '⛅', desc: 'Nhiều mây', severe: false };
+      return { icon: '☀️', desc: 'Trời quang', severe: false };
+    }
+
+    async function updateDualZoneWeather(force = false) {
+      const now = Date.now();
+      if (!force && now - lastWeatherFetchTime < 180000) return; // Cập nhật mỗi 3 phút
+      lastWeatherFetchTime = now;
+
+      const trip = getTrip();
+      const targetStep = trip.steps.find(s => s.trangThai === 'đang đi') || trip.steps.find(s => s.trangThai === 'chưa đi');
+      const destGeo = inferDestinationCoords(targetStep);
+
+      try {
+        // 1. Thời tiết vùng đích sắp tới
+        const rDest = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${destGeo.lat}&longitude=${destGeo.lon}&current=temperature_2m,weather_code,wind_speed_10m`);
+        const dDest = await rDest.json();
+        if (dDest?.current) {
+          const t = Math.round(dDest.current.temperature_2m);
+          const c = dDest.current.weather_code;
+          const w = Math.round(dDest.current.wind_speed_10m || 0);
+          const info = decodeWeatherCode(c, t);
+          destZoneWeather = { temp: t, code: c, text: `${info.icon} ${t}°C • ${info.desc}`, zoneName: destGeo.name, wind: w };
+        }
+
+        // 2. Thời tiết vị trí GPS hiện tại
+        if (liveCoords) {
+          const rCur = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${liveCoords.lat}&longitude=${liveCoords.lon}&current=temperature_2m,weather_code,wind_speed_10m`);
+          const dCur = await rCur.json();
+          if (dCur?.current) {
+            const t = Math.round(dCur.current.temperature_2m);
+            const c = dCur.current.weather_code;
+            const info = decodeWeatherCode(c, t);
+            currentGpsWeather = { temp: t, code: c, text: `${info.icon} ${t}°C • ${info.desc}`, wind: Math.round(dCur.current.wind_speed_10m || 0) };
+
+            // AI So sánh chênh lệch nhiệt độ & chuyển biến thời tiết giữa 2 vùng
+            const tempDiff = destZoneWeather.temp - t;
+            let voiceWarning = '';
+            if (Math.abs(tempDiff) >= 5) {
+              voiceWarning = tempDiff < 0
+                ? `Cảnh báo thời tiết: Khu vực sắp tới tại ${destGeo.name} nhiệt độ giảm mạnh còn ${destZoneWeather.temp} độ C, chênh lệch ${Math.abs(tempDiff)} độ so với vị trí hiện tại. Bạn nhớ mặc thêm áo ấm!`
+                : `Lưu ý thời tiết: Khu vực sắp tới tại ${destGeo.name} nắng nóng lên tới ${destZoneWeather.temp} độ C, tăng ${tempDiff} độ. Nhớ bổ sung nước uống!`;
+            } else if (decodeWeatherCode(destZoneWeather.code, destZoneWeather.temp).severe) {
+              voiceWarning = `Cảnh báo chuyển biến thời tiết tại ${destGeo.name}: Đang có ${decodeWeatherCode(destZoneWeather.code, destZoneWeather.temp).desc}, nhiệt độ ${destZoneWeather.temp} độ C. Hãy giảm tốc độ và chú ý quan sát!`;
+            }
+
+            if (voiceWarning && voiceWarning !== lastSpokenAlert) {
+              lastSpokenAlert = voiceWarning;
+              speakVietnamese(voiceWarning);
+              showToast('⛈️ AI Cảnh báo chuyển biến thời tiết vùng sắp tới!');
+            }
+          }
+        }
+        if (currentTab === 'now') renderFocusTab();
+        updatePipContent();
+      } catch (e) {}
+    }
+
+    function startLiveGpsAndWeatherRadar() {
+      updateDualZoneWeather(true);
+      if (!('geolocation' in navigator)) return;
+      try {
+        navigator.geolocation.watchPosition(
+          pos => {
+            liveCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            if (typeof pos.coords.speed === 'number' && pos.coords.speed >= 0) {
+              liveSpeedKmh = Math.round(pos.coords.speed * 3.6) + ' km/h';
+            } else {
+              liveSpeedKmh = '0 km/h';
+            }
+            const spEl = document.getElementById('hudSpeedVal');
+            if (spEl) spEl.textContent = liveSpeedKmh;
+            updateDualZoneWeather(false);
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 4000 }
+        );
+      } catch (e) {}
+    }
+
+    /* ==========================================================================
+       AI FEATURE 3: ĐẶT BÁO THỨC NATIVE ANDROID / IOS THEO LỊCH TRÌNH
+       ========================================================================== */
+    function parseStepDateTime(step) {
+      const now = new Date();
+      let h = 6, m = 0;
+      const timeSrc = (step.timeDi || step.timeDen || '').trim();
+      const tMatch = timeSrc.match(/(\d{1,2}):(\d{2})/);
+      if (tMatch) { h = parseInt(tMatch[1], 10); m = parseInt(tMatch[2], 10); }
+
+      let year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
+      const dMatch = (step.day || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (dMatch) {
+        month = parseInt(dMatch[1], 10) - 1;
+        day = parseInt(dMatch[2], 10);
+        year = parseInt(dMatch[3], 10);
+      }
+      return new Date(year, month, day, h, m, 0);
+    }
+
+    function openAlarmSheet(stepId) {
+      const step = getTrip().steps.find(s => s.id === stepId);
+      if (!step) return;
+      alarmTargetStepId = stepId;
+      alarmOffsetMin = 0;
+
+      const baseDt = parseStepDateTime(step);
+      const fmtT = (dt) => `${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
+
+      document.getElementById('alarmStepInfo').innerHTML = `
+        <div style="font-weight:800; color:var(--accent);">${esc(step.diemDen)}</div>
+        <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">📅 Ngày ${esc(step.day)} • Giờ gốc: <b>${fmtT(baseDt)}</b></div>
+      `;
+      document.getElementById('al-time-0').textContent = fmtT(baseDt);
+      document.getElementById('al-time-15').textContent = fmtT(new Date(baseDt.getTime() - 15 * 60000));
+      document.getElementById('al-time-30').textContent = fmtT(new Date(baseDt.getTime() - 30 * 60000));
+
+      selectAlarmOffset(0);
+      openSheet('alarmSheet');
+    }
+
+    function selectAlarmOffset(min) {
+      alarmOffsetMin = min;
+      [0, 15, 30].forEach(v => document.getElementById(`al-opt-${v}`)?.classList.toggle('selected', v === min));
+      document.getElementById('al-opt-custom')?.classList.toggle('selected', min === -1);
+      document.getElementById('customAlarmWrap').style.display = min === -1 ? 'block' : 'none';
+    }
+
+    function executeNativeAlarm() {
+      const step = getTrip().steps.find(s => s.id === alarmTargetStepId);
+      if (!step) return;
+
+      const offset = alarmOffsetMin === -1 ? (parseInt(document.getElementById('customAlarmMin').value, 10) || 0) : alarmOffsetMin;
+      const baseDt = parseStepDateTime(step);
+      const targetDt = new Date(baseDt.getTime() - offset * 60000);
+
+      const hh = targetDt.getHours();
+      const mm = targetDt.getMinutes();
+      const label = `PhuotNav: ${step.diemDen}${offset > 0 ? ` (Som ${offset}p)` : ''}`;
+      const isAndroid = /Android/i.test(navigator.userAgent);
+
+      closeSheet('alarmSheet');
+
+      if (isAndroid) {
+        // Android Native Clock Intent (Tự động mở app Đồng hồ Android & cài báo thức)
+        const intentUrl = `intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR=${hh};i.android.intent.extra.alarm.MINUTES=${mm};S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(label)};B.android.intent.extra.alarm.SKIP_UI=false;end`;
+        showToast(`⏰ Đang cài báo thức ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} trên Android...`);
+        window.location.href = intentUrl;
+      } else {
+        // iOS / Apple Calendar ICS Alarm (Chuông báo native trên iPhone/iPad)
+        const pad = n => String(n).padStart(2, '0');
+        const dtStr = `${targetDt.getFullYear()}${pad(targetDt.getMonth()+1)}${pad(targetDt.getDate())}T${pad(hh)}${pad(mm)}00`;
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//PhuotNav Ultra//VI',
+          'BEGIN:VEVENT',
+          `DTSTART:${dtStr}`,
+          `DTEND:${dtStr}`,
+          `SUMMARY:⏰ ${label}`,
+          `DESCRIPTION:Dia chi: ${step.diaChi || ''} - Muc dich: ${step.mucDich || ''}`,
+          'BEGIN:VALARM',
+          'TRIGGER:-PT0M',
+          'ACTION:AUDIO',
+          'DESCRIPTION:Bao thuc hanh trinh',
+          'END:VALARM',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `bao_thuc_${pad(hh)}h${pad(mm)}.ics`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`🍎 Đã tạo báo thức ${pad(hh)}:${pad(mm)} — Chạm "Thêm" vào Lịch iOS!`);
+      }
+      speakVietnamese(`Đã cài báo thức lúc ${hh} giờ ${mm} phút cho chặng ${step.diemDen}`);
+    }
+
+    /* ==========================================================================
+       AI FEATURE 4: THU GỌN POPUP NỔI (PIP MINI OVERLAY) VỪA XEM VỪA DÙNG GG MAPS
+       ========================================================================== */
+    function togglePipOverlay(forceState) {
+      const el = document.getElementById('pipOverlay');
+      const nextState = typeof forceState === 'boolean' ? forceState : !el.classList.contains('open');
+      el.classList.toggle('open', nextState);
+      if (nextState) {
+        updatePipContent();
+        showToast('🗗 Đã bật Popup thu gọn! Bạn có thể mở Google Maps song song.');
+      }
+    }
+
+    function updatePipContent() {
+      const el = document.getElementById('pipContent');
+      if (!el) return;
+      const trip = getTrip();
+      const active = trip.steps.find(s => s.trangThai === 'đang đi') || trip.steps.find(s => s.trangThai === 'chưa đi');
+      if (!active) {
+        el.innerHTML = `<div style="font-size:0.82rem;">🎉 Đã hoàn thành toàn bộ hành trình!</div>`;
+        return;
+      }
+      const isGoing = active.trangThai === 'đang đi';
+      el.innerHTML = `
+        <div class="pip-title">${isGoing ? '🚀' : '⏳'} ${esc(active.diemDen)}</div>
+        <div class="pip-meta">
+          <span>⚡ ${liveSpeedKmh}</span>
+          <span>•</span>
+          <span>${destZoneWeather.text}</span>
+          <span>•</span>
+          <span>🕒 ${esc((active.timeDen||'').split('=>')[0].trim() || '--:--')}</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-xs" style="flex:1;">🗺️ Mở GG Map</a>
+          ${isGoing
+            ? `<button class="btn btn-success btn-xs" style="flex:1;" onclick="openArriveSheet('${active.id}')">✓ Đã đến</button>`
+            : `<button class="btn btn-primary btn-xs" style="flex:1;" onclick="activateStepById('${active.id}')">🚀 Đi ngay</button>`
+          }
+          <button class="btn btn-subtle btn-xs" onclick="shiftRemainingSchedule(15)" style="background:#1e293b; color:#fff; border-color:#334155;">+15p</button>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       AI FEATURE 5 -> 12: CÁC TÍNH NĂNG AI THÔNG MINH KHÁC
+       - AI Co-Pilot Briefing (Tóm tắt rủi ro địa hình, sương mù, đèo dốc, giờ ăn)
+       - AI Fatigue & Rest Guard (Cảnh báo lái xe liên tục > 90 phút)
+       - AI Voice Expense Parser (Nói tiếng Việt tự tách số tiền & danh mục chi tiêu)
+       - AI Schedule Optimizer (Tự động rà soát & tối ưu giờ bị dồn ứ)
+       - Smart Category & Fuel Radar
+       ========================================================================== */
+    function generateAiBriefing(trip, active, next) {
+      const target = active || next;
+      if (!target) return '';
+
+      const tips = [];
+      const txt = `${target.diemDen} ${target.diaChi} ${target.mucDich} ${target.note||''}`.toLowerCase();
+      const hourMatch = (target.timeDi || '').match(/(\d{1,2}):/);
+      const hour = hourMatch ? parseInt(hourMatch[1], 10) : 12;
+
+      if (hour >= 2 && hour <= 5) tips.push('🌙 Di chuyển rạng sáng tầm nhìn hạn chế & sương lạnh, bật đèn chiếu gần và giữ ấm cổ/tay.');
+      if (txt.includes('đèo') || txt.includes('bảo lộc') || txt.includes('ngoạn mục') || txt.includes('cầu đất')) tips.push('⛰️ Cung đường đèo dốc: ưu tiên đi số thấp (số 2-3), tuyệt đối không rà phanh liên tục.');
+      if (txt.includes('bàu trắng') || txt.includes('ven biển') || txt.includes('mũi né')) tips.push('💨 Đường ven biển gió ngang mạnh & nắng gắt: giữ chắc tay lái và bổ sung nước điện giải.');
+      if (txt.includes('xăng')) tips.push('⛽ Trạm tiếp nhiên liệu trọng yếu: nên đổ đầy bình để đảm bảo dự trữ cho chặng kế tiếp.');
+      if (tips.length === 0) tips.push(`✨ Lộ trình thuận lợi. Thời tiết tại ${destZoneWeather.zoneName} đang ${destZoneWeather.text}.`);
+
+      return `
+        <div class="ai-insight-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="ai-badge">🤖 AI Co-Pilot Phân Tích Chặng</span>
+            <button onclick="speakCurrentStatus()" style="border:none; background:none; color:var(--accent); font-weight:800; font-size:0.74rem; cursor:pointer;">🔊 Nghe AI đọc</button>
+          </div>
+          <div style="font-size:0.81rem; line-height:1.45;">${tips.join(' ')}</div>
+        </div>
+      `;
+    }
+
+    function startVoiceExpense() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('⚠️ Trình duyệt chưa hỗ trợ nhận diện giọng nói, hãy nhập tay bên dưới.');
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = 'vi-VN';
+      rec.interimResults = false;
+      showToast('🎙️ Đang nghe... Hãy nói VD: "Đổ xăng 70 nghìn"');
+
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript.toLowerCase();
+        // AI phân tích số tiền tiếng Việt ("70 nghìn", "150k", "1 triệu 2", "50000")
+        let amount = 0;
+        const trMatch = transcript.match(/(\d+(?:[.,]\d+)?)\s*(?:triệu|củ)/);
+        const kMatch = transcript.match(/(\d+(?:[.,]\d+)?)\s*(?:nghìn|ngàn|k)/);
+        const rawMatch = transcript.match(/(\d{4,})/);
+
+        if (trMatch) amount += parseFloat(trMatch[1].replace(',', '.')) * 1000000;
+        if (kMatch) amount += parseFloat(kMatch[1].replace(',', '.')) * 1000;
+        if (!trMatch && !kMatch && rawMatch) amount = parseFloat(rawMatch[1]);
+
+        let cat = 'anUong';
+        if (transcript.includes('xăng') || transcript.includes('gửi xe') || transcript.includes('vá xe')) cat = 'diChuyen';
+        else if (transcript.includes('khách sạn') || transcript.includes('nhà nghỉ') || transcript.includes('phòng')) cat = 'luuTru';
+        else if (transcript.includes('vé') || transcript.includes('thuê đồ')) cat = 'vuiChoi';
+
+        if (amount > 0) {
+          getTrip().expenses.unshift({
+            id: 'exp_' + Date.now(),
+            title: transcript.charAt(0).toUpperCase() + transcript.slice(1),
+            cat, amount,
+            time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          });
+          saveState(); renderAll();
+          speakVietnamese(`Đã ghi khoản chi ${transcript}, số tiền ${amount} đồng`);
+          showToast(`✅ AI đã ghi: "${transcript}" (${fmtMoney(amount)})`);
+        } else {
+          document.getElementById('expNoteInput').value = transcript;
+          showToast(`🎙️ Đã nhận diện chữ "${transcript}", hãy nhập thêm số tiền.`);
+        }
+      };
+      rec.onerror = () => showToast('⚠️ Không nghe rõ, vui lòng thử lại.');
+      rec.start();
+    }
+
+    function autoOptimizeDaySchedule(dayStr) {
+      const trip = getTrip();
+      const daySteps = trip.steps.filter(s => s.day === dayStr);
+      if (daySteps.length < 2) return;
+
+      const parseMin = (str) => {
+        const m = (str || '').match(/(\d{1,2}):(\d{2})/);
+        return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+      };
+      const parseDuration = (str) => {
+        if (!str) return 15;
+        let mins = 0;
+        const h = str.match(/(\d+)\s*tiếng/);
+        const m = str.match(/(\d+)\s*phút/);
+        if (h) mins += parseInt(h[1], 10) * 60;
+        if (m) mins += parseInt(m[1], 10);
+        return mins || 15;
+      };
+      const fmtMin = (total) => {
+        const t = ((total % 1440) + 1440) % 1440;
+        return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      };
+
+      let cursor = parseMin(daySteps[0].timeDi) ?? 360;
+      daySteps.forEach((s) => {
+        const moveM = parseDuration(s.timeDiChuyen);
+        const stayM = parseDuration(s.timeLuuTru);
+        s.timeDi = `${fmtMin(cursor)} => ${dayStr}`;
+        cursor += moveM;
+        s.timeDen = `${fmtMin(cursor)} => ${dayStr}`;
+        cursor += stayM;
+      });
+      saveState(); renderAll();
+      speakVietnamese(`AI đã tối ưu và đồng bộ lại toàn bộ mốc thời gian cho ngày ${dayStr}`);
+      showToast(`🪄 AI đã đồng bộ lại giờ chuẩn cho ngày ${dayStr}!`);
+    }
+
+    function detectCategory(step) {
+      const txt = `${step.diemDen} ${step.mucDich}`.toLowerCase();
+      if (txt.includes('xăng') || txt.includes('petrolimex')) return { key: 'fuel', icon: '⛽', label: 'Đổ xăng' };
+      if (txt.includes('ăn') || txt.includes('ramen') || txt.includes('lẩu') || txt.includes('bánh') || txt.includes('cơm') || txt.includes('gà') || txt.includes('quán') || txt.includes('buffet') || txt.includes('cafe') || txt.includes('cà phê')) return { key: 'food', icon: '🍜', label: 'Ăn & Cafe' };
+      if (txt.includes('nhà nghỉ') || txt.includes('ngủ') || txt.includes('check in nhà')) return { key: 'stay', icon: '🏨', label: 'Lưu trú' };
+      return { key: 'spot', icon: '📸', label: 'Check-in' };
+    }
+
+    function updateLegTimer() {
+      const active = getTrip().steps.find(s => s.trangThai === 'đang đi');
+      const el = document.getElementById('hudTimerVal');
+      if (!active || !el) return;
+      const start = active.startedAt || Date.now();
+      const diffSec = Math.max(0, Math.floor((Date.now() - start) / 1000));
+      const m = String(Math.floor(diffSec / 60)).padStart(2, '0');
+      const s = String(diffSec % 60).padStart(2, '0');
+      el.textContent = `${m}:${s}`;
     }
 
     /* ==========================================================================
@@ -835,7 +1430,7 @@
             <div style="font-weight:800; font-size:0.84rem;">${esc(c.name)}</div>
             <div style="font-family:var(--font-mono); font-size:0.78rem; color:var(--text-muted);">${esc(c.phone)}</div>
           </div>
-          <a href="tel:${esc(c.phone)}" class="btn btn-success btn-sm" style="min-height:32px; padding:0 9px; font-size:0.75rem;">📞 Gọi</a>
+          <a href="tel:${esc(c.phone)}" class="btn btn-success btn-xs">📞 Gọi</a>
           <button type="button" onclick="removeSosContact('${c.id}')" style="border:none; background:none; color:var(--danger); font-weight:800; padding:4px 6px; cursor:pointer;">✕</button>
         </div>
       `).join('');
@@ -844,31 +1439,21 @@
     function addSosContact() {
       const name = document.getElementById('sosNewName').value.trim() || 'Người thân';
       const phone = document.getElementById('sosNewPhone').value.replace(/\s+/g, '').trim();
-      if (!phone || phone.length < 8) {
-        showToast('⚠️ Vui lòng nhập SĐT hợp lệ');
-        return;
-      }
+      if (!phone || phone.length < 8) { showToast('⚠️ Vui lòng nhập SĐT hợp lệ'); return; }
       appState.sosContacts.push({ id: 'sos_' + Date.now(), name, phone });
       document.getElementById('sosNewName').value = '';
       document.getElementById('sosNewPhone').value = '';
-      saveState();
-      renderSosContacts();
-      showToast(`✅ Đã thêm ${name}`);
+      saveState(); renderSosContacts(); showToast(`✅ Đã thêm ${name}`);
     }
 
     function removeSosContact(id) {
       appState.sosContacts = appState.sosContacts.filter(c => c.id !== id);
-      saveState();
-      renderSosContacts();
+      saveState(); renderSosContacts();
     }
 
     function sendBulkSmsGps() {
       const stEl = document.getElementById('gpsStatusText');
-      if (!appState.sosContacts.length) {
-        showToast('⚠️ Bạn chưa thêm SĐT nhận SMS nào!');
-        return;
-      }
-
+      if (!appState.sosContacts.length) { showToast('⚠️ Bạn chưa thêm SĐT nhận SMS nào!'); return; }
       const phones = appState.sosContacts.map(c => c.phone).join(',');
       const trip = getTrip();
       const active = trip.steps.find(s => s.trangThai === 'đang đi') || trip.steps.find(s => s.trangThai === 'chưa đi');
@@ -876,49 +1461,31 @@
 
       const triggerSmsApp = (mapUrl) => {
         const msg = `[KHAN CAP] Xe toi dang gap su co tai vi tri nay${stepContext}: ${mapUrl}`;
-        // Xử lý chuẩn URI SMS tương thích cả iOS (&body=) và Android (?body=)
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         const sep = isIOS ? '&' : '?';
-        const smsUri = `sms:${phones}${sep}body=${encodeURIComponent(msg)}`;
         stEl.textContent = `Đang mở ứng dụng Tin nhắn cho ${appState.sosContacts.length} số...`;
-        window.location.href = smsUri;
+        window.location.href = `sms:${phones}${sep}body=${encodeURIComponent(msg)}`;
       };
 
-      if (!navigator.geolocation) {
-        triggerSmsApp(active ? getMapUrl(active) : 'Khong lay duoc GPS');
-        return;
-      }
-
+      if (!navigator.geolocation) { triggerSmsApp(active ? getMapUrl(active) : 'Khong lay duoc GPS'); return; }
       stEl.textContent = '🛰️ Đang khóa tọa độ vệ tinh GPS...';
       navigator.geolocation.getCurrentPosition(
-        pos => {
-          const link = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
-          triggerSmsApp(link);
-        },
-        () => {
-          // Fallback nếu người dùng chưa cấp quyền GPS: vẫn gửi kèm địa chỉ chặng hiện tại
-          const fallbackLoc = active ? `${active.diemDen} - ${active.diaChi}` : 'Chua bat quyen GPS';
-          triggerSmsApp(fallbackLoc);
-        },
+        pos => triggerSmsApp(`https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`),
+        () => triggerSmsApp(active ? `${active.diemDen} - ${active.diaChi}` : 'Chua bat quyen GPS'),
         { enableHighAccuracy: true, timeout: 6000 }
       );
     }
 
     function copyGpsLocation() {
       const stEl = document.getElementById('gpsStatusText');
-      if (!navigator.geolocation) {
-        stEl.textContent = 'Thiết bị không hỗ trợ định vị GPS.';
-        return;
-      }
+      if (!navigator.geolocation) { stEl.textContent = 'Thiết bị không hỗ trợ định vị GPS.'; return; }
       stEl.textContent = 'Đang lấy tọa độ vệ tinh...';
       navigator.geolocation.getCurrentPosition(pos => {
         const link = `https://maps.google.com/?q=${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`;
         navigator.clipboard?.writeText(link);
         stEl.textContent = `Đã copy link vị trí: ${link}`;
         showToast('📍 Đã copy tọa độ GPS!');
-      }, () => {
-        stEl.textContent = 'Vui lòng bật quyền Vị trí (Location) cho trình duyệt.';
-      });
+      }, () => { stEl.textContent = 'Vui lòng bật quyền Vị trí (Location) cho trình duyệt.'; });
     }
 
     /* ==========================================================================
@@ -927,9 +1494,7 @@
     function updatePref(key, val) {
       userPrefs[key] = val;
       localStorage.setItem(KEY_PREFS, JSON.stringify(userPrefs));
-      applyPrefs();
-      renderAll();
-      showToast('Đã cập nhật giao diện');
+      applyPrefs(); renderAll(); showToast('Đã cập nhật cài đặt');
     }
     function toggleScale() { updatePref('scale', userPrefs.scale === 'normal' ? 'large' : 'normal'); }
     function toggleMotion() { updatePref('motion', userPrefs.motion === 'full' ? 'reduced' : 'full'); }
@@ -940,6 +1505,12 @@
       document.body.setAttribute('data-hand', userPrefs.hand);
       document.body.setAttribute('data-scale', userPrefs.scale);
 
+      const vBtn = document.getElementById('voiceToggleBtn');
+      if (vBtn) {
+        vBtn.classList.toggle('voice-on', !!userPrefs.aiVoice);
+        vBtn.textContent = userPrefs.aiVoice ? '🔊 AI Voice' : '🔇 Tắt Voice';
+      }
+
       ['light', 'dark', 'rpg'].forEach(t => document.getElementById(`pref-theme-${t}`)?.classList.toggle('selected', userPrefs.theme === t));
       ['right', 'left'].forEach(h => document.getElementById(`pref-hand-${h}`)?.classList.toggle('selected', userPrefs.hand === h));
       document.getElementById('pref-scale-toggle')?.classList.toggle('selected', userPrefs.scale === 'large');
@@ -949,10 +1520,7 @@
     }
 
     async function toggleWakeLock() {
-      if (!('wakeLock' in navigator)) {
-        showToast('Trình duyệt không hỗ trợ giữ sáng màn hình');
-        return;
-      }
+      if (!('wakeLock' in navigator)) { showToast('Trình duyệt không hỗ trợ giữ sáng màn hình'); return; }
       try {
         if (wakeLockSentinel) {
           await wakeLockSentinel.release();
@@ -964,13 +1532,11 @@
           showToast('🔆 Đang giữ sáng màn hình khi chạy xe');
         }
         renderFocusTab();
-      } catch (e) {
-        showToast('Không thể bật giữ sáng màn hình');
-      }
+      } catch (e) { showToast('Không thể bật giữ sáng màn hình'); }
     }
 
     /* ==========================================================================
-       TAB NAVIGATION
+       TAB NAVIGATION & JOURNEY FLOW
        ========================================================================== */
     function switchTab(tab) {
       currentTab = tab;
@@ -982,22 +1548,23 @@
       renderThumbBar();
     }
 
-    /* ==========================================================================
-       JOURNEY FLOW (BẮT ĐẦU -> ĐANG ĐI -> DELAY SHIFT -> ĐÃ ĐẾN)
-       ========================================================================== */
+    function jumpToActiveInPlan() {
+      selectedDay = 'ALL'; selectedCat = 'ALL';
+      document.getElementById('statusFilter').value = 'all';
+      document.getElementById('searchInput').value = '';
+      switchTab('plan'); renderPlanTab();
+      setTimeout(() => {
+        const el = document.querySelector('.tl-node.is-active') || document.querySelector('.tl-node:not(.is-done)');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    }
+
     function startJourneyFlow() {
       const trip = getTrip();
       const active = trip.steps.find(s => s.trangThai === 'đang đi');
-      if (active) {
-        switchTab('now');
-        showToast(`Đang đi tới: ${active.diemDen}`);
-        return;
-      }
+      if (active) { switchTab('now'); showToast(`Đang đi tới: ${active.diemDen}`); return; }
       const next = trip.steps.find(s => s.trangThai === 'chưa đi');
-      if (!next) {
-        showToast('🎉 Bạn đã hoàn thành toàn bộ hành trình!');
-        return;
-      }
+      if (!next) { showToast('🎉 Bạn đã hoàn thành toàn bộ hành trình!'); return; }
       pendingStepId = next.id;
       document.getElementById('promptBody').innerHTML = `
         <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:8px;">Địa điểm chưa đi tiếp theo là:</p>
@@ -1011,26 +1578,40 @@
       openSheet('promptSheet');
     }
 
-    function declineStart() {
-      pendingStepId = null;
-      closeSheet('promptSheet');
-      showToast('Vẫn giữ trạng thái "chưa đi"');
-    }
+    function declineStart() { pendingStepId = null; closeSheet('promptSheet'); showToast('Vẫn giữ trạng thái "chưa đi"'); }
+    function confirmStart() { if (!pendingStepId) return; activateStepById(pendingStepId); pendingStepId = null; closeSheet('promptSheet'); }
 
-    function confirmStart() {
-      if (!pendingStepId) return;
+    function activateStepById(stepId) {
       const trip = getTrip();
-      const step = trip.steps.find(s => s.id === pendingStepId);
+      trip.steps.forEach(s => { if (s.trangThai === 'đang đi') s.trangThai = 'chưa đi'; });
+      const step = trip.steps.find(s => s.id === stepId);
       if (step) {
         step.trangThai = 'đang đi';
         step.startedAt = Date.now();
         saveState();
         switchTab('now');
         renderAll();
+        updateDualZoneWeather(true);
+        speakVietnamese(`Bắt đầu di chuyển tới ${step.diemDen}. ${step.note ? 'Lưu ý: ' + step.note : ''}`);
         showToast(`🚀 Đang đi: ${step.diemDen}`);
       }
-      pendingStepId = null;
-      closeSheet('promptSheet');
+    }
+
+    function skipCurrentStep() {
+      const trip = getTrip();
+      const activeIdx = trip.steps.findIndex(s => s.trangThai === 'đang đi');
+      if (activeIdx < 0) return;
+      trip.steps[activeIdx].trangThai = 'chưa đi';
+      const next = trip.steps.slice(activeIdx + 1).find(s => s.trangThai === 'chưa đi');
+      if (next) {
+        next.trangThai = 'đang đi';
+        next.startedAt = Date.now();
+        speakVietnamese(`Đã bỏ qua chặng trước, chuyển sang ${next.diemDen}`);
+        showToast(`⏭️ Đã chuyển sang: ${next.diemDen}`);
+      } else {
+        showToast('Đã tạm dừng chặng hiện tại');
+      }
+      saveState(); renderAll();
     }
 
     function openArriveSheet(stepId) {
@@ -1061,10 +1642,26 @@
         }
         step.note = document.getElementById('arriveNoteInput').value.trim();
         step.trangThai = 'đã đi';
+
+        const autoNext = document.getElementById('autoNextCheck').checked;
+        if (autoNext) {
+          const next = trip.steps.find(s => s.trangThai === 'chưa đi');
+          if (next) {
+            next.trangThai = 'đang đi';
+            next.startedAt = Date.now();
+            speakVietnamese(`Đã đến ${step.diemDen}. Chặng tiếp theo là ${next.diemDen}`);
+            showToast(`✅ Đã đến! Tiếp theo: ${next.diemDen}`);
+          } else {
+            speakVietnamese('Chúc mừng bạn đã hoàn thành toàn bộ hành trình an toàn!');
+            showToast('🏆 Chúc mừng! Đã hoàn thành chặng cuối cùng!');
+          }
+        } else {
+          showToast(`✅ Đã đến "${step.diemDen}"!`);
+        }
+
         saveState();
         closeSheet('arriveSheet');
         renderAll();
-        showToast(`✅ Đã đến "${step.diemDen}"!`);
       }
     }
 
@@ -1091,14 +1688,35 @@
           count++;
         }
       }
-      saveState();
-      renderAll();
+      saveState(); renderAll();
       showToast(`⏱️ Đã dời +${minutes} phút cho ${count} chặng trong ngày`);
+    }
+
+    function moveStepOrder(id, dir) {
+      const steps = getTrip().steps;
+      const idx = steps.findIndex(s => s.id === id);
+      const swapIdx = idx + dir;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= steps.length) return;
+      [steps[idx], steps[swapIdx]] = [steps[swapIdx], steps[idx]];
+      saveState(); renderAll();
+      showToast(dir < 0 ? '⬆️ Đã đẩy chặng lên trước' : '⬇️ Đã lùi chặng xuống sau');
     }
 
     function getMapUrl(step) {
       if (step.mapLink && step.mapLink.trim().startsWith('http')) return step.mapLink.trim();
       return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((step.diemDen + ' ' + (step.diaChi || '')).trim())}`;
+    }
+
+    function shareStepLocation(stepId) {
+      const s = getTrip().steps.find(x => x.id === stepId);
+      if (!s) return;
+      const text = `📍 Điểm đến: ${s.diemDen}\n🏠 Địa chỉ: ${s.diaChi}\n🗺️ Map: ${getMapUrl(s)}`;
+      if (navigator.share) {
+        navigator.share({ title: s.diemDen, text }).catch(() => {});
+      } else {
+        navigator.clipboard?.writeText(text);
+        showToast('📋 Đã copy thông tin & link Map điểm đến!');
+      }
     }
 
     /* ==========================================================================
@@ -1116,8 +1734,10 @@
       renderPlanTab();
       renderMoreTab();
       renderThumbBar();
+      updatePipContent();
     }
 
+    /* -------------------- TAB 1: DASHBOARD -------------------- */
     function renderDashboardTab() {
       const trip = getTrip();
       const steps = trip.steps;
@@ -1128,9 +1748,9 @@
       const dashOffset = 226 - (226 * pct) / 100;
 
       const days = [...new Set(steps.map(s => s.day).filter(Boolean))];
-      const fuelStops = steps.filter(s => (s.diemDen + ' ' + s.mucDich).toLowerCase().includes('xăng')).length;
-      const foodStops = steps.filter(s => (s.mucDich || '').toLowerCase().includes('ăn')).length;
-      const checkinStops = steps.filter(s => (s.mucDich || '').toLowerCase().includes('check in')).length;
+      const fuelStops = steps.filter(s => detectCategory(s).key === 'fuel').length;
+      const foodStops = steps.filter(s => detectCategory(s).key === 'food').length;
+      const checkinStops = steps.filter(s => detectCategory(s).key === 'spot').length;
 
       const totalSpent = getTotalSpent(trip);
       const perPerson = Math.round(totalSpent / (trip.groupSize || 1));
@@ -1153,9 +1773,9 @@
       document.getElementById('dashboardContent').innerHTML = `
         <div class="overview-hero">
           <div style="flex:1; min-width:0;">
-            <div style="font-size:0.74rem; font-weight:800; opacity:0.85; text-transform:uppercase; letter-spacing:0.05em;">Tổng quan hành trình</div>
+            <div style="font-size:0.72rem; font-weight:800; opacity:0.85; text-transform:uppercase; letter-spacing:0.05em;">Tổng quan hành trình</div>
             <div style="font-size:1.15rem; font-weight:800; margin:4px 0 6px; line-height:1.25;">${esc(trip.name)}</div>
-            <div style="font-size:0.8rem; opacity:0.92;">
+            <div style="font-size:0.8rem; opacity:0.95;">
               ${active ? `🚀 Đang đi: <b>${esc(active.diemDen)}</b>` : `✅ Đã hoàn thành ${done}/${total} điểm dừng`}
             </div>
           </div>
@@ -1179,106 +1799,185 @@
             <div class="val" style="color:var(--success);">${fmtMoney(totalSpent)}</div>
             <div style="font-size:0.72rem; color:var(--text-muted);">~${fmtMoney(perPerson)} / người</div>
           </div>
-          <div class="kpi-box">
+          <div class="kpi-box" onclick="selectedCat='fuel'; switchTab('plan');" style="cursor:pointer;">
             <div class="lbl">⛽ Trạm tiếp nhiên liệu</div>
             <div class="val" style="color:var(--warning);">${fuelStops} Trạm xăng</div>
           </div>
-          <div class="kpi-box">
+          <div class="kpi-box" onclick="selectedCat='spot'; switchTab('plan');" style="cursor:pointer;">
             <div class="lbl">📸 Hoạt động chính</div>
-            <div class="val" style="color:var(--accent);">${checkinStops} Check-in • ${foodStops} Ăn</div>
+            <div class="val" style="color:var(--accent);">${checkinStops} Điểm • ${foodStops} Ăn</div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <div class="card-title">📈 Tiến độ theo từng ngày (Chạm để lọc)</div>
+            <div class="card-title">📈 Tiến độ theo từng ngày (Chạm để mở lịch ngày)</div>
           </div>
           ${dayBarsHtml || '<p style="font-size:0.84rem; color:var(--text-muted);">Chưa có dữ liệu ngày.</p>'}
         </div>
 
         <div class="card">
-          <div class="card-header">
-            <div class="card-title">⚡ Truy cập nhanh tiện ích phượt</div>
-          </div>
+          <div class="card-header"><div class="card-title">⚡ Lối tắt thông minh</div></div>
           <div class="row-2">
-            <button class="btn btn-subtle btn-sm" onclick="switchTab('more')">💸 Ghi chi tiêu nhanh</button>
-            <button class="btn btn-subtle btn-sm" onclick="openSheet('sosSheet')">🆘 Cài SĐT gửi SMS</button>
+            <button class="btn btn-subtle btn-sm" onclick="switchTab('now')">🧭 Buồng lái AI</button>
+            <button class="btn btn-subtle btn-sm" onclick="togglePipOverlay(true)">🗗 Popup thu gọn</button>
           </div>
         </div>
       `;
     }
 
+    /* -------------------- TAB 2: CO-PILOT AI COCKPIT PRO -------------------- */
     function renderFocusTab() {
       const trip = getTrip();
       const active = trip.steps.find(s => s.trangThai === 'đang đi');
       const next = trip.steps.find(s => s.trangThai === 'chưa đi');
+      const briefEl = document.getElementById('aiCopilotBriefing');
       const heroEl = document.getElementById('focusHeroArea');
       const upNextEl = document.getElementById('upNextArea');
+
+      briefEl.innerHTML = generateAiBriefing(trip, active, next);
 
       const refIdx = active ? trip.steps.indexOf(active) : (next ? trip.steps.indexOf(next) : -1);
       let fuelBanner = '';
       if (refIdx >= 0) {
-        const fIdx = trip.steps.findIndex((s, i) => i >= refIdx && (s.diemDen + ' ' + s.mucDich).toLowerCase().includes('xăng'));
+        const fIdx = trip.steps.findIndex((s, i) => i >= refIdx && detectCategory(s).key === 'fuel');
         if (fIdx >= 0) {
           const diff = fIdx - refIdx;
-          fuelBanner = `<div class="fuel-banner">⛽ ${diff === 0 ? 'Điểm này có đổ xăng!' : `Còn ${diff} chặng nữa tới trạm xăng: ${esc(trip.steps[fIdx].diemDen)}`}</div>`;
+          fuelBanner = `<div class="fuel-banner">⛽ ${diff === 0 ? 'Chặng này là trạm đổ xăng!' : `Còn ${diff} chặng nữa tới trạm xăng: ${esc(trip.steps[fIdx].diemDen)}`}</div>`;
         }
       }
 
       if (active) {
         const idx = trip.steps.indexOf(active);
-        const after = trip.steps.slice(idx + 1).find(s => s.trangThai === 'chưa đi');
+        const upcomingQueue = trip.steps.slice(idx + 1).filter(s => s.trangThai === 'chưa đi').slice(0, 3);
+        const cat = detectCategory(active);
+        const elapsedMin = Math.floor((Date.now() - (active.startedAt || Date.now())) / 60000);
+
         heroEl.innerHTML = `
-          <div class="hero-nav-card">
-            <div class="live-row thumb-row">
-              <div class="live-tag"><span class="blink-dot"></span> ĐANG ĐI (${idx + 1}/${trip.steps.length})</div>
-              <button class="wake-btn ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()">
-                ${wakeLockSentinel ? '🔆 Đang giữ sáng' : '🔅 Giữ sáng MH'}
-              </button>
+          <div class="cockpit-hud">
+            <div class="hud-top-bar thumb-row">
+              <div class="live-tag"><span class="blink-dot"></span> CHẶNG ${idx + 1}/${trip.steps.length} • ${cat.icon} ${cat.label}</div>
+              <div class="hud-pills">
+                <button class="hud-chip" onclick="openAlarmSheet('${active.id}')">⏰ Báo thức</button>
+                <button class="hud-chip" onclick="togglePipOverlay(true)">🗗 Thu gọn</button>
+                <button class="hud-chip ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()">${wakeLockSentinel ? '🔆 Sáng' : '🔅 Giữ sáng'}</button>
+              </div>
             </div>
-            <div class="hero-dest rpg-font">${esc(active.diemDen)}</div>
-            <div class="mini-grid">
-              <div class="mini-stat"><span>Xuất phát từ</span><strong>${esc(active.diemDi || '---')}</strong></div>
-              <div class="mini-stat"><span>Khung giờ</span><strong>${esc((active.timeDi||'').split('=>')[0])} → ${esc((active.timeDen||'').split('=>')[0])}</strong></div>
-              <div class="mini-stat"><span>TG di chuyển</span><strong>${esc(active.timeDiChuyen || 'N/A')}</strong></div>
-              <div class="mini-stat"><span>TG lưu trú</span><strong>${esc(active.timeLuuTru || 'N/A')}</strong></div>
+
+            ${elapsedMin >= 90 ? `
+              <div class="fatigue-banner">
+                <span>⚠️ AI Cảnh báo mỏi: Bạn đã chạy ${elapsedMin} phút liên tục!</span>
+                <button class="btn btn-danger-solid btn-xs" onclick="speakVietnamese('Bạn đã lái xe liên tục hơn 90 phút, hãy tìm điểm dừng chân nghỉ ngơi 10 phút để đảm bảo an toàn!', true)">🔊</button>
+              </div>
+            ` : ''}
+
+            <!-- 4-Cell Dual Weather + Live GPS Telemetry -->
+            <div class="telemetry-grid-4">
+              <div class="tele-cell">
+                <div class="t-lbl">⚡ Tốc độ & TG chạy</div>
+                <div class="t-val"><span id="hudSpeedVal">${liveSpeedKmh}</span> • <span id="hudTimerVal" style="color:var(--accent);">00:00</span></div>
+                <div class="t-sub">Định vị GPS vệ tinh</div>
+              </div>
+              <div class="tele-cell">
+                <div class="t-lbl">📍 Thời tiết tại chỗ (GPS)</div>
+                <div class="t-val" style="font-size:0.82rem;">${currentGpsWeather.text}</div>
+                <div class="t-sub">Vị trí hiện tại của bạn</div>
+              </div>
+              <div class="tele-cell" style="grid-column: span 2; border-color: var(--accent-2);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <div class="t-lbl">🌤️ Thời tiết vùng sắp đến (${esc(destZoneWeather.zoneName)})</div>
+                    <div class="t-val" style="color:var(--accent);">${destZoneWeather.text} • Gió ${destZoneWeather.wind || 8} km/h</div>
+                  </div>
+                  <button class="btn btn-subtle btn-xs" onclick="updateDualZoneWeather(true); speakCurrentStatus();">🔊 Đọc TT</button>
+                </div>
+              </div>
             </div>
+
+            <!-- Route Vector Visualizer -->
+            <div class="route-vector">
+              <div class="rv-point">
+                <div class="rv-dot-start"></div>
+                <div style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">
+                  Từ: <b>${esc(active.diemDi || 'Điểm trước')}</b> (${esc((active.timeDi||'').split('=>')[0].trim() || '--:--')})
+                </div>
+              </div>
+              <div class="rv-line"></div>
+              <div class="rv-point">
+                <div class="rv-dot-end"></div>
+                <div style="flex:1; min-width:0;">
+                  <div class="hero-dest rpg-font">${esc(active.diemDen)}</div>
+                  <div style="font-size:0.75rem; font-family:var(--font-mono); color:var(--accent); font-weight:700; margin-top:3px;">
+                    🕒 Đến: ${esc((active.timeDen||'').split('=>')[0].trim() || '--:--')} • Di chuyển: ${esc(active.timeDiChuyen || 'N/A')} • Lưu trú: ${esc(active.timeLuuTru || 'N/A')}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="address-box">📍 <b>Địa chỉ:</b> ${esc(active.diaChi || 'Chưa cập nhật')}</div>
             ${active.note ? `<div class="note-box">📝 <b>Lưu ý thực địa:</b> ${esc(active.note)}</div>` : ''}
-            ${active.mucDich ? `<div style="font-size:0.84rem; font-weight:700; margin-bottom:10px;">🎯 Mục đích: ${esc(active.mucDich)}</div>` : ''}
+            ${active.mucDich ? `<div style="font-size:0.83rem; font-weight:700; margin-bottom:10px;">🎯 Mục đích: ${esc(active.mucDich)}</div>` : ''}
             ${fuelBanner}
+
+            <!-- Primary Cockpit Controls -->
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map" style="width:100%;">🗺️ Xem Google Map (Chỉ đường)</a>
-              <div class="row-2 thumb-row">
+              <a href="${getMapUrl(active)}" target="_blank" rel="noopener" onclick="togglePipOverlay(true)" class="btn btn-map" style="width:100%; font-size:0.95rem;">
+                🗺️ Mở Google Maps + Popup Thu Gọn
+              </a>
+              <div class="row-3 thumb-row">
                 <button class="btn btn-subtle btn-sm" onclick="shiftRemainingSchedule(15)">⏱️ Trễ +15p</button>
                 <button class="btn btn-subtle btn-sm" onclick="shiftRemainingSchedule(30)">⏱️ Trễ +30p</button>
+                <button class="btn btn-subtle btn-sm" onclick="skipCurrentStep()">⏭️ Bỏ qua</button>
               </div>
-              <div class="row-2 thumb-row">
-                <button class="btn btn-subtle" onclick="openEditSheet('${active.id}')">✏️ Sửa điểm</button>
-                <button class="btn btn-success" onclick="openArriveSheet('${active.id}')">✓ Đã đến nơi</button>
+              <div class="row-3 thumb-row">
+                <button class="btn btn-subtle btn-sm" onclick="shareStepLocation('${active.id}')">📤 Chia sẻ</button>
+                <button class="btn btn-subtle btn-sm" onclick="openEditSheet('${active.id}')">✏️ Sửa</button>
+                <button class="btn btn-success btn-sm" onclick="openArriveSheet('${active.id}')">✓ Đã đến</button>
               </div>
             </div>
           </div>
         `;
+        updateLegTimer();
 
-        upNextEl.innerHTML = after ? `
+        upNextEl.innerHTML = upcomingQueue.length ? `
           <div class="card">
-            <div style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:4px;">Chặng kế tiếp sau điểm này</div>
-            <div style="font-weight:800; font-size:0.95rem;">${esc(after.diemDen)}</div>
-            <div style="font-size:0.8rem; color:var(--text-muted);">🕒 ${esc(after.timeDi)} • 🎯 ${esc(after.mucDich)}</div>
+            <div class="card-header" style="margin-bottom:6px;">
+              <div class="card-title" style="font-size:0.88rem;">🔭 Hàng đợi ${upcomingQueue.length} chặng kế tiếp</div>
+              <button class="btn btn-subtle btn-xs" onclick="jumpToActiveInPlan()">Xem toàn bộ ↗</button>
+            </div>
+            ${upcomingQueue.map((q, i) => {
+              const qCat = detectCategory(q);
+              return `
+                <div class="queue-item">
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:0.72rem; font-family:var(--font-mono); color:var(--accent); font-weight:700;">
+                      +${i + 1} • ${esc((q.timeDi||'').split('=>')[0].trim() || '--:--')} • ${qCat.icon} ${qCat.label}
+                    </div>
+                    <div style="font-weight:800; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(q.diemDen)}</div>
+                    <div style="font-size:0.76rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(q.mucDich || q.diaChi)}</div>
+                  </div>
+                  <button class="btn btn-subtle btn-xs" onclick="openAlarmSheet('${q.id}')" title="Đặt báo thức">⏰</button>
+                  <button class="btn btn-subtle btn-xs" onclick="activateStepById('${q.id}')">Đi ngay</button>
+                </div>
+              `;
+            }).join('')}
           </div>
         ` : '';
       } else if (next) {
         const idx = trip.steps.indexOf(next);
         heroEl.innerHTML = `
-          <div class="hero-nav-card" style="border-style:dashed;">
-            <div class="live-row">
+          <div class="cockpit-hud" style="border-style:dashed;">
+            <div class="hud-top-bar">
               <div class="live-tag">⏳ SẴN SÀNG XUẤT PHÁT (${idx + 1}/${trip.steps.length})</div>
+              <div class="hud-pills">
+                <button class="hud-chip" onclick="openAlarmSheet('${next.id}')">⏰ Đặt báo thức</button>
+                <span class="hud-chip">${destZoneWeather.text}</span>
+              </div>
             </div>
-            <div class="hero-dest">${esc(next.diemDen)}</div>
-            <div class="mini-grid">
-              <div class="mini-stat"><span>Từ điểm</span><strong>${esc(next.diemDi || '---')}</strong></div>
-              <div class="mini-stat"><span>Giờ dự kiến</span><strong>${esc(next.timeDi || 'Linh hoạt')}</strong></div>
+            <div class="hero-dest" style="margin-bottom:10px;">${esc(next.diemDen)}</div>
+            <div class="row-2" style="margin-bottom:10px;">
+              <div class="tele-cell"><div class="t-lbl">Xuất phát từ</div><div class="t-val" style="font-size:0.82rem;">${esc(next.diemDi || '---')}</div></div>
+              <div class="tele-cell"><div class="t-lbl">Giờ khởi hành</div><div class="t-val" style="font-size:0.82rem;">${esc((next.timeDi||'').split('=>')[0].trim() || 'Linh hoạt')}</div></div>
             </div>
             <div class="address-box">📍 ${esc(next.diaChi)}</div>
             ${next.note ? `<div class="note-box">📝 <b>Lưu ý:</b> ${esc(next.note)}</div>` : ''}
@@ -1303,6 +2002,7 @@
       }
     }
 
+    /* -------------------- TAB 3: SMART VISUAL TIMELINE -------------------- */
     function renderPlanTab() {
       const trip = getTrip();
       const days = ['ALL', ...new Set(trip.steps.map(s => s.day).filter(Boolean))];
@@ -1312,48 +2012,94 @@
         </button>
       `).join('');
 
+      const cats = [
+        { k: 'ALL', label: '🌐 Tất cả loại' },
+        { k: 'fuel', label: '⛽ Đổ xăng' },
+        { k: 'food', label: '🍜 Ăn & Cafe' },
+        { k: 'spot', label: '📸 Check-in' },
+        { k: 'stay', label: '🏨 Lưu trú' }
+      ];
+      document.getElementById('catFilterBar').innerHTML = cats.map(c => `
+        <button class="cat-pill ${selectedCat === c.k ? 'active' : ''}" onclick="selectedCat='${c.k}'; renderPlanTab();">${c.label}</button>
+      `).join('');
+
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
       const st = document.getElementById('statusFilter').value;
 
       const list = trip.steps.filter(s => {
         if (selectedDay !== 'ALL' && s.day !== selectedDay) return false;
         if (st !== 'all' && s.trangThai !== st) return false;
+        if (selectedCat !== 'ALL' && detectCategory(s).key !== selectedCat) return false;
         if (q && !`${s.diemDi} ${s.diemDen} ${s.diaChi} ${s.mucDich} ${s.note||''}`.toLowerCase().includes(q)) return false;
         return true;
       });
 
       const container = document.getElementById('timelineContainer');
       if (!list.length) {
-        container.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted);">Không có chặng nào khớp bộ lọc.</div>`;
+        container.innerHTML = `<div class="card" style="text-align:center; color:var(--text-muted);">Không có chặng nào khớp bộ lọc hiện tại.</div>`;
         return;
       }
 
-      container.innerHTML = list.map(s => {
+      let lastRenderedDay = null;
+      let html = '<div class="tl-wrapper">';
+
+      list.forEach((s) => {
+        if (s.day && s.day !== lastRenderedDay) {
+          lastRenderedDay = s.day;
+          const dayAll = trip.steps.filter(x => x.day === s.day);
+          const dayDone = dayAll.filter(x => x.trangThai === 'đã đi').length;
+          html += `
+            <div class="day-banner" style="margin-left:-22px;">
+              <span>📅 Ngày ${esc(s.day)} (${dayDone}/${dayAll.length})</span>
+              <button class="btn btn-subtle btn-xs" onclick="autoOptimizeDaySchedule('${esc(s.day)}')">🪄 AI Tối ưu giờ</button>
+            </div>
+          `;
+        }
+
+        const cat = detectCategory(s);
         const cls = s.trangThai === 'đang đi' ? 'is-active' : (s.trangThai === 'đã đi' ? 'is-done' : '');
         const pCls = s.trangThai === 'đang đi' ? 'st-dang' : (s.trangThai === 'đã đi' ? 'st-da' : 'st-chua');
-        return `
-          <div class="timeline-card ${cls}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;" class="thumb-row">
-              <span style="font-family:var(--font-mono); font-size:0.76rem; font-weight:700; color:var(--accent);">🕒 ${esc(s.timeDi || '--:--')} → ${esc(s.timeDen || '--:--')}</span>
-              <span class="state-pill ${pCls}">${esc(s.trangThai)}</span>
-            </div>
-            <div style="font-size:1rem; font-weight:800; margin-bottom:3px;">${esc(s.diemDen)}</div>
-            <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">📍 ${esc(s.diaChi)}</div>
-            ${s.mucDich ? `<div style="font-size:0.78rem; color:var(--accent); font-weight:600; margin-bottom:6px;">🎯 ${esc(s.mucDich)} (${esc(s.timeDiChuyen || '0p')})</div>` : ''}
-            ${s.note ? `<div style="font-size:0.76rem; color:var(--purple); margin-bottom:8px;">📝 ${esc(s.note)}</div>` : ''}
-            <div style="display:flex; gap:8px; padding-top:8px; border-top:1px dashed var(--border);" class="thumb-row">
-              ${s.trangThai === 'đang đi' ? `
-                <a href="${getMapUrl(s)}" target="_blank" rel="noopener" class="btn btn-map btn-sm" style="flex:1;">🗺️ Google Map</a>
-                <button class="btn btn-success btn-sm" style="flex:1;" onclick="openArriveSheet('${s.id}')">✓ Đã đến</button>
-              ` : `
-                <a href="${getMapUrl(s)}" target="_blank" rel="noopener" class="btn btn-subtle btn-sm" style="flex:1;">🗺️ Map</a>
-                <button class="btn btn-subtle btn-sm" onclick="openEditSheet('${s.id}')">✏️ Sửa</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteStep('${s.id}')">🗑️</button>
-              `}
+        const tStart = (s.timeDi || '--:--').split('=>')[0].trim();
+        const tEnd = (s.timeDen || '--:--').split('=>')[0].trim();
+
+        html += `
+          <div class="tl-node ${cls}">
+            <div class="tl-dot"></div>
+            <div class="timeline-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;" class="thumb-row">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-family:var(--font-mono); font-size:0.75rem; font-weight:800; color:var(--accent);">🕒 ${esc(tStart)} → ${esc(tEnd)}</span>
+                  <span class="cat-badge">${cat.icon} ${cat.label}</span>
+                </div>
+                <span class="state-pill ${pCls}">${esc(s.trangThai)}</span>
+              </div>
+
+              <div style="font-size:1rem; font-weight:800; margin-bottom:3px;">${esc(s.diemDen)}</div>
+              <div style="font-size:0.79rem; color:var(--text-muted); margin-bottom:6px;">📍 ${esc(s.diaChi)}</div>
+              ${s.mucDich ? `<div style="font-size:0.78rem; color:var(--accent); font-weight:600; margin-bottom:5px;">🎯 ${esc(s.mucDich)} ${s.timeDiChuyen ? `• 🛵 ${esc(s.timeDiChuyen)}` : ''}</div>` : ''}
+              ${s.note ? `<div style="font-size:0.76rem; color:var(--purple); margin-bottom:7px;">📝 ${esc(s.note)}</div>` : ''}
+
+              <div style="display:flex; gap:5px; padding-top:8px; border-top:1px dashed var(--border); flex-wrap:wrap;" class="thumb-row">
+                ${s.trangThai === 'đang đi' ? `
+                  <a href="${getMapUrl(s)}" target="_blank" rel="noopener" class="btn btn-map btn-xs" style="flex:1;">🗺️ Google Map</a>
+                  <button class="btn btn-success btn-xs" style="flex:1;" onclick="openArriveSheet('${s.id}')">✓ Đã đến</button>
+                ` : `
+                  <a href="${getMapUrl(s)}" target="_blank" rel="noopener" class="btn btn-subtle btn-xs">🗺️ Map</a>
+                  <button class="btn btn-subtle btn-xs" onclick="openAlarmSheet('${s.id}')" title="Cài báo thức lên điện thoại">⏰ Báo thức</button>
+                  ${s.trangThai === 'chưa đi' ? `<button class="btn btn-primary btn-xs" onclick="activateStepById('${s.id}')">🚀 Đi ngay</button>` : ''}
+                  <button class="btn btn-subtle btn-xs" onclick="moveStepOrder('${s.id}', -1)" title="Đẩy lên">⬆️</button>
+                  <button class="btn btn-subtle btn-xs" onclick="moveStepOrder('${s.id}', 1)" title="Lùi xuống">⬇️</button>
+                  <button class="btn btn-subtle btn-xs" onclick="openEditSheet('${s.id}')">✏️</button>
+                  <button class="btn btn-danger btn-xs" onclick="deleteStep('${s.id}')">🗑️</button>
+                `}
+              </div>
             </div>
           </div>
         `;
-      }).join('');
+      });
+
+      html += '</div>';
+      container.innerHTML = html;
     }
 
     function getTotalSpent(trip) {
@@ -1398,61 +2144,32 @@
       `).join('');
     }
 
-    function updateGroupSize(val) {
-      const trip = getTrip();
-      trip.groupSize = Math.max(1, parseInt(val, 10) || 1);
-      saveState();
-      renderAll();
-    }
+    function updateGroupSize(val) { const trip = getTrip(); trip.groupSize = Math.max(1, parseInt(val, 10) || 1); saveState(); renderAll(); }
 
     function addQuickExpense() {
       const title = document.getElementById('expNoteInput').value.trim();
       const amount = parseFloat(document.getElementById('expAmtInput').value);
       const cat = document.getElementById('expCatInput').value;
-      if (!title || isNaN(amount) || amount <= 0) {
-        showToast('Nhập tên khoản chi và số tiền hợp lệ');
-        return;
-      }
+      if (!title || isNaN(amount) || amount <= 0) { showToast('Nhập tên khoản chi và số tiền hợp lệ'); return; }
       getTrip().expenses.unshift({
-        id: 'exp_' + Date.now(),
-        title, cat, amount,
+        id: 'exp_' + Date.now(), title, cat, amount,
         time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
       });
       document.getElementById('expNoteInput').value = '';
       document.getElementById('expAmtInput').value = '';
-      saveState();
-      renderAll();
-      showToast(`💸 Đã ghi ${fmtMoney(amount)}`);
+      saveState(); renderAll(); showToast(`💸 Đã ghi ${fmtMoney(amount)}`);
     }
 
-    function removeExpense(id) {
-      const trip = getTrip();
-      trip.expenses = trip.expenses.filter(x => x.id !== id);
-      saveState();
-      renderAll();
-    }
-
-    function togglePackItem(id) {
-      const item = getTrip().packlist.find(x => x.id === id);
-      if (item) { item.done = !item.done; saveState(); renderMoreTab(); }
-    }
-
+    function removeExpense(id) { const trip = getTrip(); trip.expenses = trip.expenses.filter(x => x.id !== id); saveState(); renderAll(); }
+    function togglePackItem(id) { const item = getTrip().packlist.find(x => x.id === id); if (item) { item.done = !item.done; saveState(); renderMoreTab(); } }
     function addPackItem() {
       const txt = document.getElementById('newPackInput').value.trim();
       if (!txt) return;
       getTrip().packlist.push({ id: 'pk_' + Date.now(), text: txt, done: false });
       document.getElementById('newPackInput').value = '';
-      saveState();
-      renderMoreTab();
+      saveState(); renderMoreTab();
     }
-
-    function deletePackItem(e, id) {
-      e.preventDefault();
-      const trip = getTrip();
-      trip.packlist = trip.packlist.filter(x => x.id !== id);
-      saveState();
-      renderMoreTab();
-    }
+    function deletePackItem(e, id) { e.preventDefault(); const trip = getTrip(); trip.packlist = trip.packlist.filter(x => x.id !== id); saveState(); renderMoreTab(); }
 
     function renderThumbBar() {
       const bar = document.getElementById('thumbActionBar');
@@ -1460,8 +2177,9 @@
 
       if (active) {
         bar.innerHTML = `
-          <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map" style="flex:1;">🗺️ Google Map</a>
+          <a href="${getMapUrl(active)}" target="_blank" rel="noopener" onclick="togglePipOverlay(true)" class="btn btn-map" style="flex:1;">🗺️ Google Map</a>
           <button class="btn btn-success" style="flex:1;" onclick="openArriveSheet('${active.id}')">✓ Đã đến</button>
+          ${currentTab === 'plan' ? `<button class="btn btn-subtle" onclick="openEditSheet()">＋</button>` : ''}
         `;
       } else if (currentTab === 'plan') {
         bar.innerHTML = `
@@ -1538,7 +2256,8 @@
         cpVuiChoi: +document.getElementById('recCpVuiChoi').value || 0,
         cpLuuTru: +document.getElementById('recCpLuuTru').value || 0,
         cpDiChuyen: +document.getElementById('recCpDiChuyen').value || 0,
-        thucTe: +document.getElementById('recThucTe').value || 0
+        thucTe: +document.getElementById('recThucTe').value || 0,
+        startedAt: st === 'đang đi' ? Date.now() : undefined
       };
 
       if (id) {
@@ -1547,10 +2266,7 @@
       } else {
         trip.steps.push(data);
       }
-      saveState();
-      closeSheet('editSheet');
-      renderAll();
-      showToast('Đã lưu thay đổi');
+      saveState(); closeSheet('editSheet'); renderAll(); showToast('Đã lưu thay đổi');
     }
 
     function deleteStep(id) {
@@ -1564,7 +2280,7 @@
       saveState(); renderAll(); showToast('Đã đặt lại toàn bộ thành "chưa đi"');
     }
 
-    function switchTrip(id) { appState.activeTripId = id; selectedDay = 'ALL'; saveState(); renderAll(); }
+    function switchTrip(id) { appState.activeTripId = id; selectedDay = 'ALL'; selectedCat = 'ALL'; saveState(); renderAll(); }
 
     function createNewTrip(clone) {
       const name = document.getElementById('newTripName').value.trim() || `Lịch trình ${new Date().toLocaleDateString('vi-VN')}`;
@@ -1689,7 +2405,7 @@
     function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
     function showToast(msg) {
       const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
-      clearTimeout(window._tTimer); window._tTimer = setTimeout(() => t.classList.remove('show'), 2500);
+      clearTimeout(window._tTimer); window._tTimer = setTimeout(() => t.classList.remove('show'), 2600);
     }
     function fmtMoney(n) { return (Number(n) || 0).toLocaleString('vi-VN') + 'đ'; }
     function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
