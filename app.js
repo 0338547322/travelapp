@@ -1964,6 +1964,61 @@ function renderWeatherRadarHtml() {
   `;
 }
 
+let cockpitTickerIndex = 0;
+let cockpitTickerTimer = null;
+
+function buildCockpitInfoSlides(step, fuelShort, aiTips, weatherAlert) {
+  const slides = [];
+  if (weatherAlert) {
+    slides.push({ icon: '🌦️', tag: 'Thời tiết', cls: 'is-wx', text: esc(weatherAlert) });
+  }
+  if (step.note) {
+    slides.push({ icon: '📝', tag: 'Ghi chú', cls: 'is-note', text: esc(step.note) });
+  }
+  slides.push({ icon: '⛽', tag: 'Xăng', cls: 'is-fuel', text: esc(fuelShort) });
+  aiTips.forEach(tipHtml => {
+    const plain = tipHtml.replace(/<[^>]+>/g, '').replace(/^[^:]+:\s*/, '').trim();
+    slides.push({ icon: '🤖', tag: 'AI', cls: 'is-ai', text: esc(plain) });
+  });
+  slides.push({ icon: '📍', tag: 'Địa chỉ', cls: 'is-addr', text: esc(step.diaChi || 'Theo lộ trình') });
+  return slides;
+}
+
+function stepCockpitTicker(delta) {
+  const trip = getTrip();
+  const active = trip.steps.find(s => s.trangThai === 'đang đi');
+  if (!active) return;
+  const idx = trip.steps.indexOf(active);
+  const aiTips = generateStepAIInsights(active, trip.steps);
+  const nextFuelIdx = trip.steps.findIndex((s, i) => i >= idx && detectCategory(s).key === 'fuel');
+  const fuelShort = nextFuelIdx === idx
+    ? 'Đang di chuyển tới trạm xăng'
+    : (nextFuelIdx > idx ? `Còn ${nextFuelIdx - idx} chặng tới trạm xăng` : 'Đủ xăng theo lộ trình');
+  const slides = buildCockpitInfoSlides(active, fuelShort, aiTips, buildWeatherTransitionAlert());
+  cockpitTickerIndex = (cockpitTickerIndex + delta + slides.length) % slides.length;
+
+  const box = document.getElementById('cockpitInfoTicker');
+  if (!box) return;
+  const s = slides[cockpitTickerIndex];
+  const badgeEl = box.querySelector('.cit-badge');
+  const textEl = document.getElementById('citText');
+  const cntEl = document.getElementById('citCounter');
+  if (badgeEl) {
+    badgeEl.className = `cit-badge ${s.cls}`;
+    badgeEl.textContent = `${s.icon} ${s.tag}`;
+  }
+  if (textEl) textEl.innerHTML = s.text;
+  if (cntEl) cntEl.textContent = `${cockpitTickerIndex + 1}/${slides.length}`;
+}
+
+function startCockpitTickerTimer() {
+  if (cockpitTickerTimer) clearInterval(cockpitTickerTimer);
+  cockpitTickerTimer = setInterval(() => {
+    if (document.hidden || currentTab !== 'now' || cockpitDrawerOpen) return;
+    stepCockpitTicker(1);
+  }, 5500);
+}
+
 let cockpitDrawerOpen = false;
 function toggleCockpitDrawer() {
   cockpitDrawerOpen = !cockpitDrawerOpen;
@@ -2235,43 +2290,57 @@ function renderFocusTab() {
     const aiTips = generateStepAIInsights(active, trip.steps);
     const nextFuelIdx = trip.steps.findIndex((s, i) => i >= idx && detectCategory(s).key === 'fuel');
     const fuelShort = nextFuelIdx === idx
-      ? '⛽ Đang tới trạm xăng'
-      : (nextFuelIdx > idx ? `⛽ ${nextFuelIdx - idx} chặng nữa đổ xăng` : '⛽ Đủ xăng lộ trình');
+      ? 'Đang di chuyển tới trạm xăng'
+      : (nextFuelIdx > idx ? `Còn ${nextFuelIdx - idx} chặng tới trạm xăng` : 'Đủ xăng theo lộ trình');
     const fuelFull = nextFuelIdx === idx
       ? '⛽ Đang di chuyển tới trạm đổ xăng!'
       : (nextFuelIdx > idx ? `⛽ Còn ${nextFuelIdx - idx} chặng tới trạm xăng (${esc(trip.steps[nextFuelIdx].diemDen)})` : '⛽ Không có trạm xăng thêm trong danh sách');
+
+    const weatherAlert = buildWeatherTransitionAlert();
+    const localWxShort = localWeather.temp !== null
+      ? `${localWeather.icon || '📍'} ${localWeather.temp}°C`
+      : '🛰️ Đo GPS';
+    const destWxShort = destWeather.temp !== null
+      ? `${destWeather.icon || '🌤️'} ${destWeather.temp}°C ${esc(destWeather.label)}`
+      : '--°C';
+    const diffBadge = (localWeather.temp !== null && destWeather.temp !== null && (destWeather.temp - localWeather.temp) !== 0)
+      ? ` (${destWeather.temp - localWeather.temp > 0 ? '+' : ''}${destWeather.temp - localWeather.temp}°C)`
+      : '';
+    const compactWeatherChip = userPrefs.ai.dualWeather
+      ? `<button type="button" class="dest-wx-chip ${weatherAlert ? 'is-warn' : ''}" onclick="${weatherAlert ? `speakVietnamese(${JSON.stringify(weatherAlert)}, true)` : 'toggleCockpitDrawer()'}" title="Vị trí hiện tại (${esc(localWeather.label)}) ➔ Đích đến (${esc(destWeather.label)})">📍 ${localWxShort} ➔ 🏁 ${destWxShort}${diffBadge}</button>`
+      : '';
+
+    const infoSlides = buildCockpitInfoSlides(active, fuelShort, aiTips, weatherAlert);
+    const curSlideIdx = cockpitTickerIndex % infoSlides.length;
+    const curSlide = infoSlides[curSlideIdx];
 
     hero.innerHTML = `
       <div class="cockpit-shell is-live tilt-card spotlight-card">
         <div class="glare-sheen"></div>
         <div class="cockpit-hud">
-          <!-- HÀNG 1: TRẠNG THÁI CHẶNG & TIỆN ÍCH NHANH -->
-          <div class="hud-top-bar" style="margin-bottom:8px;">
+          <!-- HÀNG 1: TIẾN ĐỘ & 4 NÚT ICON GỌN TRÊN CÙNG 1 DÒNG DUY NHẤT -->
+          <div class="hud-top-bar">
             <span class="live-tag"><span class="blink-dot"></span> ${idx + 1}/${trip.steps.length} · ${esc(dmy(active.day))}</span>
             <div class="hud-pills">
-              <button class="hud-chip ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()">${wakeLockSentinel ? '🔆 Giữ sáng' : '🔅 Tắt sáng'}</button>
-              <button class="hud-chip" onclick="openAlarmSheet('${active.id}')">⏰</button>
-              <button class="hud-chip" onclick="speakCurrentStepBrief()" title="Đọc tóm tắt AI">🔊 AI</button>
-              <button class="hud-chip" onclick="quickSaveCameraFromCockpit()" title="Lưu điểm Camera/Biển báo tại vị trí hiện tại">📍 Cam</button>
-              <button class="hud-chip" onclick="jumpToActiveInPlan()">☰</button>
+              <button class="hud-chip is-ico ${wakeLockSentinel ? 'on' : ''}" onclick="toggleWakeLock()" title="${wakeLockSentinel ? 'Đang giữ sáng màn hình' : 'Bật giữ sáng màn hình'}">${wakeLockSentinel ? '🔆' : '🔅'}</button>
+              <button class="hud-chip is-ico" onclick="openAlarmSheet('${active.id}')" title="Đặt báo thức chặng">⏰</button>
+              <button class="hud-chip is-ico" onclick="speakCurrentStepBrief()" title="Đọc tóm tắt AI">🔊</button>
+              <button class="hud-chip is-ico" onclick="quickSaveCameraFromCockpit()" title="Ghim Camera phạt nguội">📷+</button>
             </div>
           </div>
 
-          <div class="seg" style="margin:0 0 8px;" aria-label="Tiến độ trong ngày">${daySteps.map(s => `<i class="${s.trangThai === 'đã đi' ? 'd' : s.id === active.id ? 'a' : ''}"></i>`).join('')}</div>
+          <div class="seg" aria-label="Tiến độ trong ngày">${daySteps.map(s => `<i class="${s.trangThai === 'đã đi' ? 'd' : s.id === active.id ? 'a' : ''}"></i>`).join('')}</div>
 
-          <!-- HÀNG 2: ĐIỂM ĐI -> ĐIỂM ĐẾN GỌN GÀNG -->
+          <!-- HÀNG 2: ĐIỂM ĐẾN 2 DÒNG GỌN + CHIP THỜI TIẾT TÍCH HỢP -->
           <div class="route-vector-box">
-            <div class="rv-row">
-              <span class="rv-origin-dot"></span>
-              <div class="from" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Từ: <b>${esc(active.diemDi || 'Vị trí hiện tại')}</b></div>
-            </div>
-            <div class="rv-track-wrap"><div class="rv-pulse-particle"></div></div>
-            <div class="rv-row">
+            <div class="rv-from-line">Từ: <b>${esc(active.diemDi || 'Vị trí hiện tại')}</b></div>
+            <div class="rv-dest-row">
               <span class="rv-dest-sonar"></span>
-              <div style="min-width:0; flex:1;">
-                <div class="dest">${esc(active.diemDen)}</div>
-                <div style="font-size:.75rem; color:var(--accent); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">🎯 ${esc(active.mucDich || 'Di chuyển')} · 📍 ${esc(active.diaChi || 'Theo lộ trình')}</div>
-              </div>
+              <div class="dest" title="${esc(active.diemDen)}">${esc(active.diemDen)}</div>
+            </div>
+            <div class="rv-meta-strip">
+              <span class="rv-purpose">🎯 ${esc(active.mucDich || 'Di chuyển')}</span>
+              ${compactWeatherChip}
             </div>
           </div>
 
@@ -2300,54 +2369,59 @@ function renderFocusTab() {
             </div>
           </div>
 
-          <!-- HÀNG 4: RADAR THỜI TIẾT KÉP (LUÔN HIỂN THỊ GỌN NGAY TRÊN NÚT ĐIỀU KHIỂN) -->
-          ${renderWeatherRadarHtml()}
-
-          <!-- HÀNG 5: TOÀN BỘ NÚT ĐIỀU KHIỂN CHÍNH (NẰM TRỌN TRONG MÀN HÌNH ĐẦU) -->
+          <!-- HÀNG 4: CỤM NÚT ĐIỀU KHIỂN NẰM TRỌN TRONG KHUNG MÀN HÌNH ĐẦU -->
           <div class="cockpit-primary-actions">
-            <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-shimmer ripple-host">🧭 Dẫn đường Maps</a>
+            <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-shimmer ripple-host">🧭 Dẫn đường</a>
             <button class="btn btn-success ripple-host" onclick="openArriveSheet('${active.id}')">✓ Đã đến nơi</button>
           </div>
 
           <div class="acts">
-            <button class="act ripple-host" onclick="shiftRemainingSchedule(15)"><em>⏱️</em>+15p</button>
-            <button class="act ripple-host" onclick="shiftRemainingSchedule(30)"><em>⏱️</em>+30p</button>
+            <button class="act ripple-host" onclick="shiftRemainingSchedule(15)"><em>⏱</em>+15p</button>
+            <button class="act ripple-host" onclick="shiftRemainingSchedule(30)"><em>⏱</em>+30p</button>
             <button class="act ripple-host" onclick="openEditSheet('${active.id}')"><em>✏️</em>Sửa</button>
-            <button class="act ripple-host" onclick="skipCurrentStep()"><em>⏭️</em>Bỏ qua</button>
+            <button class="act ripple-host" onclick="skipCurrentStep()"><em>⏭</em>Bỏ qua</button>
           </div>
 
-          <!-- HÀNG 6: THANH CẢNH BÁO SỚM THÔNG MINH 1 DÒNG (PROGRESSIVE DISCLOSURE) -->
+          <!-- HÀNG 5: THANH CẢNH BÁO SỚM RADAR -->
           ${renderCockpitRadarStripHtml()}
 
-          <div class="cockpit-quick-badges">
-            <span class="cq-pill is-fuel">${fuelShort}</span>
-            ${active.note ? `<span class="cq-pill is-note">📝 ${esc(active.note)}</span>` : ''}
+          <!-- HÀNG 6: Ô THÔNG TIN XOAY VÒNG DUY NHẤT (GHI CHÚ · NHIÊN LIỆU · AI · ĐỊA CHỈ) -->
+          <div class="cockpit-info-ticker" id="cockpitInfoTicker" data-count="${infoSlides.length}">
+            <button type="button" class="cit-nav-btn" onclick="stepCockpitTicker(-1)" title="Mục trước">‹</button>
+            <div class="cit-body" onclick="toggleCockpitDrawer()" role="button" tabindex="0" title="Chạm để xem tất cả thông tin cùng lúc">
+              <span class="cit-badge ${curSlide.cls}">${curSlide.icon} ${curSlide.tag}</span>
+              <span class="cit-text" id="citText">${curSlide.text}</span>
+            </div>
+            <button type="button" class="cit-count-btn" onclick="stepCockpitTicker(1)" title="Chuyển mục tiếp theo">
+              <span id="citCounter">${curSlideIdx + 1}/${infoSlides.length}</span> ›
+            </button>
           </div>
 
-          <!-- HÀNG 7: NGĂN MỞ RỘNG PHÂN TÍCH AI CO-PILOT & ĐỊA CHỈ ĐẦY ĐỦ -->
+          <!-- NGĂN XEM TẤT CẢ (MỞ KHI CHẠM VÀO Ô THÔNG TIN XOAY VÒNG) -->
           <div class="cockpit-drawer ${cockpitDrawerOpen ? 'open' : ''}" id="cockpitDrawer">
-            <button type="button" class="cockpit-drawer-toggle" onclick="toggleCockpitDrawer()">
-              <span>🤖 Phân tích AI Co-Pilot (${aiTips.length}), Địa chỉ & Ghi chú chi tiết</span>
-              <span class="drawer-chev">▾</span>
-            </button>
             <div class="cockpit-drawer-body">
               <div class="ai-copilot-banner">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                   <span class="ai-badge">🤖 AI CO-PILOT PHÂN TÍCH CHẶNG</span>
                   <button class="btn btn-subtle btn-xs ripple-host" onclick="speakCurrentStepBrief()">🔊 Đọc tất cả</button>
                 </div>
-                ${aiTips.map(t => `<div style="font-size:0.79rem; line-height:1.42; margin-top:4px;">${t}</div>`).join('')}
+                ${aiTips.map(t => `<div style="font-size:0.78rem; line-height:1.4; margin-top:4px;">${t}</div>`).join('')}
               </div>
               <div class="address-box"><b>📍 Địa chỉ:</b> ${esc(active.diaChi || 'Chưa cập nhật')}</div>
               ${active.note ? `<div class="note-box"><b>📝 Ghi chú:</b> ${esc(active.note)}</div>` : ''}
               <div class="fuel-banner">${fuelFull}</div>
-              <button class="btn btn-subtle btn-sm ripple-host" style="width:100%;" onclick="shareStepLocation('${active.id}')">📤 Chia sẻ tọa độ & điểm đến này</button>
+              ${weatherAlert ? `<div class="wr-alert" style="margin-bottom:8px;"><span>⚠️ ${esc(weatherAlert)}</span></div>` : ''}
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button class="btn btn-subtle btn-sm ripple-host" onclick="shareStepLocation('${active.id}')">📤 Chia sẻ tọa độ</button>
+                <button class="btn btn-subtle btn-sm ripple-host" onclick="toggleCockpitDrawer()">▲ Thu gọn</button>
+              </div>
             </div>
           </div>
         </div>
       </div>
     `;
     updateLegTimer();
+    startCockpitTickerTimer();
   } else if (next) {
     const idx = trip.steps.indexOf(next);
     const aiTips = generateStepAIInsights(next, trip.steps);
@@ -2367,9 +2441,15 @@ function renderFocusTab() {
           <div class="dest">${esc(next.diemDen)}</div>
           <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:9px;">🕒 <b>${esc(next.timeDi || 'Linh hoạt')}</b> · 🎯 ${esc(next.mucDich || 'Di chuyển')}</div>
 
-          <!-- RADAR CẢNH BÁO SỚM & THỜI TIẾT KÉP -->
+          <!-- RADAR CẢNH BÁO SỚM & CHIP THỜI TIẾT 2 ĐẦU TUYẾN -->
+          ${userPrefs.ai.dualWeather ? `
+            <div style="margin-bottom:7px;">
+              <span class="dest-wx-chip ${buildWeatherTransitionAlert() ? 'is-warn' : ''}" style="display:inline-flex; max-width:100%;">
+                📍 ${localWeather.temp !== null ? `${localWeather.icon || '📍'} ${localWeather.temp}°C (${esc(localWeather.label)})` : '🛰️ Đang đo GPS'} ➔ 🏁 ${destWeather.temp !== null ? `${destWeather.icon || '🌤️'} ${destWeather.temp}°C (${esc(destWeather.label)})` : '--°C'}
+              </span>
+            </div>
+          ` : ''}
           ${renderCockpitRadarStripHtml()}
-          ${renderWeatherRadarHtml()}
 
           <!-- NÚT HÀNH ĐỘNG CHÍNH NẰM NGAY TRÊN CÙNG -->
           <div class="cockpit-primary-actions">
