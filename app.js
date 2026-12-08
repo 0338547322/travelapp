@@ -2650,29 +2650,37 @@ function renderThumbBar() {
 
   if (currentTab === 'now') {
     if (active) {
-      bar.innerHTML = `
-        <a href="${getMapUrl(active)}" target="_blank" rel="noopener" class="btn btn-map btn-shimmer ripple-host" style="flex:1;">🗺️ Google Maps</a>
-        <button class="btn btn-success ripple-host" style="flex:1;" onclick="openArriveSheet('${active.id}')">✓ Đã đến nơi</button>
-      `;
+      // Cockpit HUD already has large Maps & Arrive buttons — hide duplicate bottom bar to maximize screen space!
+      bar.style.display = 'none';
+      document.body.classList.add('no-thumb-bar');
+      return;
     } else {
+      bar.style.display = 'flex';
+      document.body.classList.remove('no-thumb-bar');
       bar.innerHTML = `
         <button class="btn btn-primary btn-shimmer ripple-host" style="flex:1;" onclick="startJourneyFlow()">🚀 Bắt đầu hành trình</button>
         <button class="btn btn-subtle ripple-host" onclick="openEditSheet(null)">＋ Thêm điểm</button>
       `;
     }
   } else if (currentTab === 'dash') {
+    bar.style.display = 'flex';
+    document.body.classList.remove('no-thumb-bar');
     bar.innerHTML = `
       <button class="btn btn-primary btn-shimmer ripple-host" style="flex:1;" onclick="startJourneyFlow()">🚀 Bắt đầu hành trình</button>
       <button class="btn btn-subtle ripple-host" onclick="switchTab('now')">🧭 Co-Pilot</button>
     `;
   } else if (currentTab === 'plan') {
+    bar.style.display = 'flex';
+    document.body.classList.remove('no-thumb-bar');
     bar.innerHTML = `
       <button class="btn btn-primary ripple-host" style="flex:1;" onclick="openEditSheet(null)">＋ Thêm chặng mới</button>
       <button class="btn btn-subtle ripple-host" onclick="jumpToActiveInPlan()">🎯 Chặng hiện tại</button>
     `;
   } else {
+    bar.style.display = 'flex';
+    document.body.classList.remove('no-thumb-bar');
     bar.innerHTML = `
-      <button class="btn btn-primary ripple-host" style="flex:1;" onclick="exportToExcel()">📤 Xuất file Excel (.xlsx)</button>
+      <button class="btn btn-primary ripple-host" style="flex:1;" onclick="exportToExcel()">📤 Xuất Excel (.xlsx)</button>
       <button class="btn btn-subtle ripple-host" onclick="switchTab('now')">🧭 Hành trình</button>
     `;
   }

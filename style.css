@@ -2337,3 +2337,100 @@ body[data-u-labels="off"] .tab-bar { height: 56px; }
   pointer-events: auto !important;
   touch-action: manipulation;
 }
+
+
+/* ==========================================================================
+   SLIM MOBILE CHROME OVERRIDE (v29 — MAXIMIZES CONTENT VIEWPORT BY +75PX)
+   ========================================================================== */
+body {
+  padding-top: calc(52px + var(--safe-top)) !important;
+  padding-bottom: calc(104px + var(--safe-bottom)) !important;
+}
+
+body.no-thumb-bar {
+  padding-bottom: calc(64px + var(--safe-bottom)) !important;
+}
+
+.top-bar {
+  height: calc(46px + var(--safe-top)) !important;
+  padding: var(--safe-top) 8px 0 !important;
+  gap: 5px !important;
+}
+
+.top-bar .custom-select-trigger {
+  height: 34px !important;
+  padding: 0 9px !important;
+  font-size: 0.76rem !important;
+  border-radius: 12px !important;
+}
+
+.ai-voice-pill {
+  height: 34px !important;
+  padding: 0 9px !important;
+  font-size: 0.72rem !important;
+  gap: 4px !important;
+}
+
+.sos-btn {
+  height: 34px !important;
+  padding: 0 10px !important;
+  font-size: 0.72rem !important;
+}
+
+.sticky-filter {
+  top: calc(46px + var(--safe-top)) !important;
+  padding: 6px 12px 7px !important;
+}
+
+.day-chip {
+  min-height: 32px !important;
+  padding: 0 11px !important;
+  font-size: 0.74rem !important;
+}
+
+.bottom-stack {
+  padding: 0 8px calc(6px + var(--safe-bottom)) !important;
+}
+
+.thumb-action-bar {
+  border-radius: 18px 18px 0 0 !important;
+  padding: 5px 7px !important;
+  gap: 6px !important;
+}
+
+.thumb-action-bar .btn {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  font-size: 0.78rem !important;
+  border-radius: 12px !important;
+}
+
+.tab-bar {
+  height: 52px !important;
+  border-radius: 0 0 22px 22px !important;
+  padding: 4px !important;
+}
+
+body.no-thumb-bar .tab-bar {
+  border-radius: 20px !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+.tab-sliding-pill {
+  top: 4px !important;
+  bottom: 4px !important;
+  left: 4px !important;
+  width: calc((100% - 8px) / 4) !important;
+  border-radius: 16px !important;
+}
+
+.tab-item {
+  gap: 2px !important;
+  font-size: 0.67rem !important;
+}
+
+.tab-item .tab-ico svg {
+  width: 19px !important;
+  height: 19px !important;
+}
