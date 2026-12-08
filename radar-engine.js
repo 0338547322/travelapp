@@ -534,8 +534,21 @@ window.RoadRadarEngine = (() => {
     return null;
   }
 
+  let osmInFlight = false;
+  let osmBackoffUntil = 0;
+  const osmGridCache = new Map();
+
   async function fetchOsmSegmentData(lat, lon, heading) {
+    const nowTs = Date.now();
+    const cellKey = `${lat.toFixed(2)}_${lon.toFixed(2)}`;
+    if (osmInFlight) return;
+    if (nowTs < osmBackoffUntil && osmGridCache.has(cellKey)) {
+      data = osmGridCache.get(cellKey);
+    }
+    if (nowTs < osmBackoffUntil && !osmGridCache.has(cellKey)) return;
+    osmInFlight = true;
     state.osmLastStatus = 'fetching';
+    try {
     // Truy vấn đồng thời: đoạn đường + camera + vùng dân cư + đường ngang đường sắt + trường học/bệnh viện
     const query = `[out:json][timeout:7];(
       way(around:450,${lat},${lon})["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)$"];
@@ -547,8 +560,9 @@ window.RoadRadarEngine = (() => {
       node(around:1200,${lat},${lon})["place"~"^(city|town|suburb)$"];
     );out body geom;`;
 
-    let data = null;
-    for (const ep of OVERPASS_ENDPOINTS) {
+    let data = osmGridCache.get(cellKey) || null;
+    if (!data) {
+      for (const ep of OVERPASS_ENDPOINTS) {
       try {
         const ctrl = new AbortController();
         const tid = setTimeout(() => ctrl.abort(), 8000);
@@ -561,8 +575,18 @@ window.RoadRadarEngine = (() => {
         if (res.ok) {
           data = await res.json();
           if (data && Array.isArray(data.elements)) break;
+        } else if (res.status === 429 || res.status === 504) {
+          osmBackoffUntil = Date.now() + 25000;
         }
       } catch (e) {}
+      }
+      if (data && Array.isArray(data.elements)) {
+        if (osmGridCache.size > 40) {
+          const firstKey = osmGridCache.keys().next().value;
+          osmGridCache.delete(firstKey);
+        }
+        osmGridCache.set(cellKey, data);
+      }
     }
 
     if (!data || !Array.isArray(data.elements)) {
@@ -694,6 +718,9 @@ window.RoadRadarEngine = (() => {
           }
         }
       }
+    }
+    } finally {
+      osmInFlight = false;
     }
   }
 

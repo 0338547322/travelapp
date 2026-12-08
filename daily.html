@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
-  <link rel="stylesheet" href="style.css?v=31" />
-  <link rel="stylesheet" href="daily.css?v=31" />
+  <link rel="stylesheet" href="style.css?v=41" />
+  <link rel="stylesheet" href="daily.css?v=41" />
 </head>
 
 <body class="daily-mode" data-theme="dark">
@@ -37,8 +37,8 @@
       <div class="hud-dynamic-alert is-safe" id="dynamicAlertCard" onclick="toggleBottomSheet(true)" role="button" tabindex="0">
         <span class="hda-icon" id="hdaIcon">🛡️</span>
         <div class="hda-content">
-          <div class="hda-title" id="hdaTitle">Radar 450m · An toàn</div>
-          <div class="hda-sub" id="hdaSub">Đang quét OpenStreetMap...</div>
+          <div class="hda-title auto-marquee"><span id="hdaTitle" class="am-track">Radar 450m · An toàn</span></div>
+          <div class="hda-sub auto-marquee"><span id="hdaSub" class="am-track">Đang quét OpenStreetMap...</span></div>
         </div>
         <div class="hda-badge" id="hdaBadge" style="display:none;">60</div>
       </div>
@@ -49,9 +49,9 @@
         <div class="hm-body">
           <div class="hm-top-line">
             <span class="hm-dist" id="turnDistText">-- m</span>
-            <span class="hm-eta" id="turnEtaStrip">-- km · --:--</span>
+            <span class="hm-eta auto-marquee"><span id="turnEtaStrip" class="am-track">-- km · --:--</span></span>
           </div>
-          <div class="hm-street" id="turnInstructionText">Đang tính tuyến...</div>
+          <div class="hm-street auto-marquee"><span id="turnInstructionText" class="am-track">Đang tính tuyến...</span></div>
         </div>
         <button type="button" class="hm-end-btn" onclick="clearActiveNavigation()" title="Kết thúc dẫn đường">✕</button>
       </div>
@@ -124,7 +124,7 @@
 
       <!-- 3. Cụm thông tin 2 dòng nhỏ gọn (Đổi xe 1 chạm + Quãng đường / Thời gian) -->
       <div class="cap-info-block">
-        <button type="button" class="cms-quick-chip" id="peekVehZoneTag" onclick="cycleDailyQuickVehicle()" title="Chạm đổi nhanh loại xe">🛵 Xe máy · KDC</button>
+        <button type="button" class="cms-quick-chip" onclick="cycleDailyQuickVehicle()" title="Chạm đổi nhanh loại xe"><span class="auto-marquee"><span id="peekVehZoneTag" class="am-track">🛵 Xe máy · KDC</span></span></button>
         <div class="cap-sub-telemetry" onclick="toggleBottomSheet()">
           <span id="dailyDistVal">0.0 km</span>
           <span>·</span>
@@ -152,27 +152,27 @@
           <button class="veh-pill" id="veh-truck" onclick="selectDailyVehicle('truck')">🚛 Tải / Khách</button>
         </div>
         <div class="road-detail-row">
-          <span class="r-chip" id="roadStructureChip">🛣️ Quét làn đường OSM</span>
+          <span class="r-chip"><span class="auto-marquee"><span id="roadStructureChip" class="am-track">🛣️ Quét làn đường OSM</span></span></span>
           <button type="button" class="zone-toggle" id="zoneToggleBtn" onclick="toggleUrbanZone()">🏙️ Khu dân cư · Auto</button>
         </div>
-        <div class="speed-rule-hint" id="dailySpeedRuleHint">Đang đồng bộ quy chuẩn tốc độ OpenStreetMap...</div>
+        <div class="speed-rule-hint auto-marquee"><span id="dailySpeedRuleHint" class="am-track">Đang đồng bộ quy chuẩn tốc độ OpenStreetMap...</span></div>
       </div>
 
       <div class="se-radar-grid">
         <div class="ea-card" id="cameraAlertCard">
           <div class="ea-top"><span>📷</span><small>CAMERA</small></div>
           <b id="camTitle">An toàn</b>
-          <span id="camSub">Không cam 450m</span>
+          <span class="auto-marquee"><span id="camSub" class="am-track">Không cam 450m</span></span>
         </div>
         <div class="ea-card" id="upcomingSpeedCard">
           <div class="ea-top"><span>🛣️</span><small>TỐC ĐỘ TỚI</small></div>
           <b id="upSpeedTitle">Giữ nguyên</b>
-          <span id="upSpeedSub">Không giảm tốc</span>
+          <span class="auto-marquee"><span id="upSpeedSub" class="am-track">Không giảm tốc</span></span>
         </div>
         <div class="ea-card" id="roadHazardCard">
           <div class="ea-top"><span>🛡️</span><small>AN TOÀN</small></div>
           <b id="hazardTitle">Thông thoáng</b>
-          <span id="hazardSub">Không cua gấp/tàu</span>
+          <span class="auto-marquee"><span id="hazardSub" class="am-track">Không cua gấp/tàu</span></span>
         </div>
       </div>
 
@@ -181,7 +181,7 @@
         <button type="button" class="btn btn-subtle btn-sm" onclick="openSavedPinsListSheet()">📂 Đã lưu (<span id="savedPinsCountBadge">0</span>)</button>
         <button type="button" class="btn btn-warning btn-sm" id="dailySimBtn" onclick="toggleDailySim()">🧪 Chạy thử</button>
         <button type="button" class="btn btn-subtle btn-sm" onclick="openDecree168Sheet()">⚖️ Phạt NĐ168</button>
-        <button type="button" class="btn btn-subtle btn-sm" onclick="openTripHistorySheet()">📊 Lịch sử (<span id="dailyMaxReachedVal">0 km/h</span>)</button>
+        <button type="button" class="btn btn-subtle btn-sm" onclick="openTripHistorySheet()"><span class="auto-marquee"><span class="am-track">📊 Lịch sử (<span id="dailyMaxReachedVal">0 km/h</span>)</span></span></button>
         <button type="button" class="btn btn-subtle btn-sm" id="dailyWakeBtn" onclick="toggleDailyWakeLock()">🔅 Sáng màn</button>
       </div>
 
@@ -304,8 +304,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-  <script src="radar-engine.js?v=31"></script>
-  <script src="daily.js?v=31"></script>
+  <script src="radar-engine.js?v=41"></script>
+  <script src="daily.js?v=41"></script>
 </body>
 
 </html>

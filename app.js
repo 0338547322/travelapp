@@ -1,3 +1,153 @@
+
+/* ==========================================================================
+   SMART AUTOMOTIVE AUTO-SCROLL ENGINE (SLOW RELAXED PAN + EXTENDED PAUSES)
+   ========================================================================== */
+const SmartMarqueeEngine = (() => {
+  const activeAnims = new WeakMap();
+  const pausedEls = new WeakSet();
+
+  function stopAnim(el, inner) {
+    const prev = activeAnims.get(el);
+    if (prev) {
+      if (prev.cancel) prev.cancel();
+      if (prev.rafId) cancelAnimationFrame(prev.rafId);
+      activeAnims.delete(el);
+    }
+    if (inner) inner.style.transform = 'translate3d(0, 0, 0)';
+    el.classList.remove('is-overflow');
+  }
+
+  function measureOne(el) {
+    if (!el || !el.isConnected) return;
+    const inner = el.querySelector('.am-track');
+    if (!inner) return;
+
+    const boxW = el.getBoundingClientRect().width;
+    if (boxW <= 0) return;
+
+    const prevAnim = activeAnims.get(el);
+    const textW = Math.max(inner.scrollWidth, inner.getBoundingClientRect().width);
+    const overflowPx = Math.ceil(textW - boxW);
+
+    if (overflowPx <= 3) {
+      stopAnim(el, inner);
+      return;
+    }
+
+    const shiftPx = -(overflowPx + 12);
+    if (prevAnim && prevAnim.shiftPx === shiftPx) return;
+
+    stopAnim(el, inner);
+    el.classList.add('is-overflow');
+
+    // Calm reading speed (~24 px/sec) + generous pauses at start (2.6s) & end (2.3s)
+    const panMs = Math.max(3800, Math.min(22000, Math.round((overflowPx / 24) * 1000)));
+    const pauseStartMs = 2600;
+    const pauseEndMs = 2300;
+    const resetMs = 450;
+    const totalMs = pauseStartMs + panMs + pauseEndMs + resetMs;
+    const p1 = pauseStartMs / totalMs;
+    const p2 = (pauseStartMs + panMs) / totalMs;
+    const p3 = (pauseStartMs + panMs + pauseEndMs) / totalMs;
+
+    if (typeof inner.animate === 'function') {
+      const anim = inner.animate(
+        [
+          { transform: 'translate3d(0px, 0, 0)', offset: 0 },
+          { transform: 'translate3d(0px, 0, 0)', offset: p1 },
+          { transform: `translate3d(${shiftPx}px, 0, 0)`, offset: p2 },
+          { transform: `translate3d(${shiftPx}px, 0, 0)`, offset: p3 },
+          { transform: 'translate3d(0px, 0, 0)', offset: 1 }
+        ],
+        {
+          duration: totalMs,
+          iterations: Infinity,
+          easing: 'linear'
+        }
+      );
+      if (pausedEls.has(el)) anim.pause();
+      activeAnims.set(el, { shiftPx, anim, cancel: () => anim.cancel() });
+    } else {
+      let startTs = performance.now();
+      let rafId = 0;
+      const tick = (now) => {
+        if (!el.isConnected) return;
+        if (!pausedEls.has(el)) {
+          const elapsed = (now - startTs) % totalMs;
+          let x = 0;
+          if (elapsed > pauseStartMs && elapsed <= pauseStartMs + panMs) {
+            const t = (elapsed - pauseStartMs) / panMs;
+            x = shiftPx * t;
+          } else if (elapsed > pauseStartMs + panMs && elapsed <= pauseStartMs + panMs + pauseEndMs) {
+            x = shiftPx;
+          }
+          inner.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+      activeAnims.set(el, { shiftPx, rafId, cancel: () => cancelAnimationFrame(rafId) });
+    }
+  }
+
+  function refreshAll(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.auto-marquee').forEach(measureOne);
+  }
+
+  function setPaused(el, paused) {
+    if (!el) return;
+    const rec = activeAnims.get(el);
+    if (paused) {
+      pausedEls.add(el);
+      el.classList.add('is-paused');
+      if (rec && rec.anim) rec.anim.pause();
+    } else {
+      pausedEls.delete(el);
+      el.classList.remove('is-paused');
+      if (rec && rec.anim) rec.anim.play();
+    }
+  }
+
+  function init() {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('resize', () => refreshAll(), { passive: true });
+    document.addEventListener('pointerdown', e => {
+      const m = e.target.closest('.auto-marquee');
+      if (m) setPaused(m, true);
+    }, { passive: true });
+    document.addEventListener('pointerup', () => {
+      setTimeout(() => {
+        document.querySelectorAll('.auto-marquee.is-paused').forEach(el => setPaused(el, false));
+      }, 1200);
+    }, { passive: true });
+
+    if ('MutationObserver' in window) {
+      let rafPending = false;
+      const obs = new MutationObserver(() => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          refreshAll();
+        });
+      });
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => refreshAll());
+    }
+    setTimeout(() => refreshAll(), 80);
+    setTimeout(() => refreshAll(), 450);
+    setInterval(() => {
+      if (!document.hidden) refreshAll();
+    }, 2000);
+  }
+
+  return { refreshAll, measureOne, init };
+})();
+
 /* ==========================================================================
    PHUOTNAV AI ULTRA — HIGH-PERFORMANCE APPLICATION ENGINE (60FPS ANDROID/IOS)
    ========================================================================== */
@@ -898,6 +1048,7 @@ function initApp() {
   AmbientEngine.start();
   initInteractivePhysics();
   initIconClickAnimations();
+  SmartMarqueeEngine.init();
   renderSosContacts();
   renderAll();
   if (window.RoadRadarEngine) {
@@ -915,6 +1066,13 @@ function initApp() {
   } else {
     fetchDestWeather(11.9404, 108.4583, 'Đà Lạt');
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      if (currentTab === 'now') updateLegTimer();
+      checkInAppAlarms();
+    }
+  });
 
   setInterval(() => {
     if (document.hidden) return;
@@ -938,7 +1096,16 @@ function initIconClickAnimations() {
   }, { passive: true });
 }
 
-function saveState() { localStorage.setItem(KEY_STATE, JSON.stringify(appState)); }
+function saveState() {
+  try {
+    localStorage.setItem(KEY_STATE, JSON.stringify(appState));
+  } catch (e) {
+    if (Array.isArray(appState.activeAlarms) && appState.activeAlarms.length > 25) {
+      appState.activeAlarms = appState.activeAlarms.slice(-25);
+    }
+    try { localStorage.setItem(KEY_STATE, JSON.stringify(appState)); } catch (_) {}
+  }
+}
 function getTrip() {
   const t = appState.trips[appState.activeTripId] || Object.values(appState.trips)[0];
   if (!t.expenses) t.expenses = [];
@@ -950,6 +1117,7 @@ function getTrip() {
 /* ==========================================================================
    VOICE TTS COPILOT
    ========================================================================== */
+let ttsWatchdogTimer = null;
 function speakVietnamese(text, force = false) {
   if (!userPrefs.ai.voiceCopilot && !force) return;
   if (!('speechSynthesis' in window)) return;
@@ -958,6 +1126,7 @@ function speakVietnamese(text, force = false) {
 
   try {
     const u = getUi();
+    clearTimeout(ttsWatchdogTimer);
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'vi-VN';
@@ -966,6 +1135,10 @@ function speakVietnamese(text, force = false) {
     const voices = window.speechSynthesis.getVoices();
     const viVoice = voices.find(v => v.voiceURI === u.voice) || voices.find(v => v.lang.includes('vi'));
     if (viVoice) utter.voice = viVoice;
+    utter.onend = utter.onerror = () => clearTimeout(ttsWatchdogTimer);
+    ttsWatchdogTimer = setTimeout(() => {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }, 9000);
     window.speechSynthesis.speak(utter);
     lastSpokenAlert = text;
     lastSpokenTime = now;
@@ -1870,6 +2043,7 @@ function restoreFullDefaultTrip() {
 function renderDashboardTab() {
   const trip = getTrip(), steps = trip.steps, total = steps.length;
   const done = steps.filter(s => s.trangThai === 'đã đi').length;
+  const remaining = Math.max(0, total - done);
   const active = steps.find(s => s.trangThai === 'đang đi');
   const next = active || steps.find(s => s.trangThai === 'chưa đi');
   const pct = total ? Math.round(done / total * 100) : 0;
@@ -1878,58 +2052,150 @@ function renderDashboardTab() {
 
   let numVal = 0, suffix = '', lbl = '';
   if (!total) { numVal = 0; lbl = 'chặng — hãy thêm điểm dừng'; }
-  else if (!next) { numVal = 100; suffix = '%'; lbl = 'Hoàn thành hành trình'; }
-  else if (!active && done === 0 && du > 0) { numVal = du; lbl = 'ngày nữa là<br>xuất phát'; }
-  else { numVal = pct; suffix = '%'; lbl = `hoàn thành<br>${done}/${total} chặng`; }
+  else if (!next) { numVal = 100; suffix = '%'; lbl = 'Hoàn thành xuất sắc'; }
+  else if (!active && done === 0 && du > 0) { numVal = du; lbl = 'ngày nữa xuất phát'; }
+  else { numVal = pct; suffix = '%'; lbl = `hoàn thành (${done}/${total})`; }
 
+  // Financial aggregation (actual expenses + planned step estimates)
   const spent = getTotalSpent(trip), per = Math.round(spent / (trip.groupSize || 1));
+  const estTotal = steps.reduce((sum, s) => sum + (parseFloat(s.duKien) || 0), 0);
   const by = {}; (trip.expenses || []).forEach(e => by[e.cat] = (by[e.cat] || 0) + (+e.amount || 0));
   const known = Object.values(by).reduce((a, b) => a + b, 0);
   if (spent - known > 0) by.khac = spent - known;
   const keys = Object.keys(by).filter(k => by[k] > 0);
   const cnt = k => steps.filter(s => detectCategory(s).key === k).length;
 
-  document.getElementById('dashboardContent').innerHTML = `
-    <div class="hx tilt-card spotlight-card stagger-in" style="--stagger-i:0">
-      <div class="glare-sheen"></div>
-      <div class="hx-orb"></div>
-      <div class="hx-trip"><span>${esc(trip.name)}</span><span>${days.length} ngày</span></div>
-      <div class="hx-big">
-        <div class="hx-num" id="dashHeroCounter">${numVal}${suffix}</div>
-        <div class="hx-lbl">${lbl}</div>
+  // Packlist readiness
+  const packList = Array.isArray(trip.packlist) ? trip.packlist : [];
+  const packDone = packList.filter(p => p.done).length;
+  const packPct = packList.length ? Math.round((packDone / packList.length) * 100) : 0;
+
+  // Radar & NĐ 168 snapshot
+  const radarSnap = getCockpitRadarSnapshot();
+  const customPinsCount = (window.RoadRadarEngine && typeof RoadRadarEngine.getCustomPins === 'function')
+    ? RoadRadarEngine.getCustomPins().length : 0;
+  const dailyTrips = (window.RoadRadarEngine && typeof RoadRadarEngine.getTripHistory === 'function')
+    ? RoadRadarEngine.getTripHistory() : [];
+  const totalLoggedKm = dailyTrips.reduce((acc, t) => acc + (parseFloat(t.distanceKm) || 0), 0);
+
+  // Weather snapshot
+  const curWxStr = localWeather.temp !== null ? `${localWeather.icon || '📍'} ${localWeather.temp}°C` : '🛰️ Đo GPS';
+  const dstWxStr = destWeather.temp !== null ? `${destWeather.icon || '🌤️'} ${destWeather.temp}°C` : '--°C';
+  const wxSubStr = destWeather.temp !== null
+    ? `${esc(destWeather.place)}: ${esc(destWeather.label)}`
+    : 'Đang đồng bộ điểm đến';
+
+  // SOS & Alarms
+  const sosCount = Array.isArray(appState.sosContacts) ? appState.sosContacts.length : 0;
+  const pendingAlarms = Array.isArray(appState.activeAlarms)
+    ? appState.activeAlarms.filter(a => !a.triggered).length : 0;
+
+  const host = document.getElementById('dashboardContent');
+  host.innerHTML = `
+    <!-- 1. COMPACT MISSION CONTROL HERO (ZERO DEAD SPACE) -->
+    <div class="hx is-compact stagger-in" style="--stagger-i:0">
+      <div class="hx-status-strip">
+        <span class="hx-live-pill"><i></i> TRUNG TÂM ĐIỀU PHỐI</span>
+        <div class="hx-quick-links">
+          <button type="button" onclick="openEditSheet()">+ Thêm chặng</button>
+          <button type="button" onclick="switchTab('plan')">📅 Lịch trình</button>
+        </div>
       </div>
-      ${next ? `<div class="hx-sub">${detectCategory(next).icon}<span><b>${active ? 'Đang tới' : 'Chặng kế tiếp'}:</b> ${esc(next.diemDen)}${T(next.timeDi) ? ' lúc ' + esc(T(next.timeDi)) : ''}</span></div>` : ''}
+      <div class="hx-trip">
+        <span class="auto-marquee" style="flex:1; min-width:0;"><span class="am-track">${esc(trip.name)}</span></span>
+        <span class="hx-day-pill">${days.length} ngày</span>
+      </div>
+
+      <div class="hx-compact-row">
+        <div class="hx-big">
+          <div class="hx-num" id="dashHeroCounter">${numVal}${suffix}</div>
+          <div class="hx-lbl">${lbl}</div>
+        </div>
+        <div class="hx-mini-stats">
+          <div><b>${done}</b><span>Đã qua</span></div>
+          <div><b>${remaining}</b><span>Còn lại</span></div>
+          <div><b>${trip.groupSize || 1}</b><span>Thành viên</span></div>
+        </div>
+      </div>
+
+      ${next ? `
+        <div class="hx-sub">
+          <span style="flex-shrink:0;">${detectCategory(next).icon}</span>
+          <span class="auto-marquee" style="flex:1; min-width:0;"><span class="am-track"><b>${active ? 'Đang đi' : 'Kế tiếp'}:</b> ${esc(next.diemDen)}${T(next.timeDi) ? ' · ' + esc(T(next.timeDi)) : ''}${next.mucDich ? ' (' + esc(next.mucDich) + ')' : ''}</span></span>
+        </div>
+      ` : ''}
+
       <div class="hx-track"><i style="width:${pct}%"></i></div>
-      ${next ? `<button class="hx-go btn-shimmer ripple-host" onclick="${active ? "switchTab('now')" : 'startJourneyFlow()'}">${active ? '🧭 Mở buồng lái Co-Pilot' : '🚀 Bắt đầu hành trình'}</button>` : ''}
+
+      <div class="hx-btn-row">
+        ${next ? `<button class="hx-go btn-shimmer ripple-host" onclick="${active ? "switchTab('now')" : 'startJourneyFlow()'}">${active ? '🧭 Mở buồng lái' : '🚀 Bắt đầu đi'}</button>` : ''}
+        <a href="daily.html" class="hx-go-radar ripple-host">🛡️ Radar 3D</a>
+      </div>
     </div>
 
-    <div class="sec-t stagger-in" style="--stagger-i:1">Theo từng ngày <small>chạm để xem lịch</small></div>
-    <div class="hs stagger-in" style="--stagger-i:2">${days.map((d, i) => {
+    <!-- 2. LIVE SYSTEM & SAFETY TELEMETRY GRID (4 CARDS) -->
+    <div class="sec-t stagger-in" style="--stagger-i:1">Tổng hợp hệ thống <small>chạm để mở nhanh</small></div>
+    <div class="dash-kpi-grid stagger-in" style="--stagger-i:2">
+      <button type="button" class="dk-card spotlight-card ripple-host" onclick="openCockpitRadarSheet()">
+        <div class="dk-head"><span>🛡️ Radar & NĐ168</span><span class="dk-tag">${radarSnap.vehicleIcon} ${radarSnap.maxSpeed || 50}</span></div>
+        <div class="dk-val">${radarSnap.vehicleName} · ${customPinsCount} cam</div>
+        <div class="dk-sub auto-marquee"><span class="am-track">${esc(radarSnap.roadName)}</span></div>
+      </button>
+
+      <button type="button" class="dk-card spotlight-card ripple-host" onclick="switchTab('now')">
+        <div class="dk-head"><span>🌦️ Thời tiết 2 đầu</span><span class="dk-tag is-wx">${curWxStr} ➔ ${dstWxStr}</span></div>
+        <div class="dk-val">${destWeather.temp !== null ? `${destWeather.icon || '☀️'} ${destWeather.temp}°C Đích` : 'Đang đo GPS'}</div>
+        <div class="dk-sub auto-marquee"><span class="am-track">${wxSubStr}</span></div>
+      </button>
+
+      <button type="button" class="dk-card spotlight-card ripple-host" onclick="switchTab('more')">
+        <div class="dk-head"><span>🎒 Hành lý chuẩn bị</span><span class="dk-tag ${packPct === 100 ? 'is-ok' : ''}">${packPct}%</span></div>
+        <div class="dk-val">${packDone}/${packList.length} vật dụng</div>
+        <div class="dk-bar"><i style="width:${packPct}%"></i></div>
+      </button>
+
+      <button type="button" class="dk-card spotlight-card ripple-host" onclick="openSheet('sosSheet')">
+        <div class="dk-head"><span>🆘 An toàn & Nhật ký</span><span class="dk-tag is-sos">${sosCount} SOS</span></div>
+        <div class="dk-val">⏰ ${pendingAlarms} báo thức · ${totalLoggedKm.toFixed(1)} km</div>
+        <div class="dk-sub auto-marquee"><span class="am-track">${sosCount ? `${sosCount} liên hệ khẩn cấp sẵn sàng` : 'Chạm để thêm SĐT khẩn cấp SOS'}</span></div>
+      </button>
+    </div>
+
+    <!-- 3. LỘ TRÌNH THEO TỪNG NGÀY -->
+    <div class="sec-t stagger-in" style="--stagger-i:3">Lộ trình theo ngày <small>${days.length} ngày · chạm lọc</small></div>
+    <div class="hs stagger-in" style="--stagger-i:4">${days.map((d, i) => {
     const ds = steps.filter(s => s.day === d), dd = ds.filter(s => s.trangThai === 'đã đi').length;
+    const dayPct = ds.length ? Math.round(dd / ds.length * 100) : 0;
     return `<button class="dcard spotlight-card ripple-host" onclick="selectedDay='${d}';switchTab('plan')">
-        <div class="dn">Ngày ${i + 1}</div><div class="dd">${dmy(d)}</div>
-        <div class="dm">${ds.length} chặng · xong ~${esc(T(ds[ds.length - 1].timeDen)) || '--'}</div>
-        <div class="bar-track"><div class="bar-fill" style="width:${ds.length ? dd / ds.length * 100 : 0}%"></div></div></button>`;
+        <div class="dn">Ngày ${i + 1} · ${dayPct}%</div><div class="dd">${dmy(d)}</div>
+        <div class="dm">${dd}/${ds.length} chặng · ~${esc(T(ds[ds.length - 1].timeDen)) || '--'}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${dayPct}%"></div></div></button>`;
   }).join('') || '<p style="color:var(--text-muted)">Chưa có dữ liệu ngày.</p>'}</div>
 
-    <div class="sec-t stagger-in" style="--stagger-i:3">Lọc nhanh theo loại điểm</div>
-    <div class="tiles4 stagger-in" style="--stagger-i:4">
+    <!-- 4. PHÂN BỔ ĐIỂM DỪNG -->
+    <div class="sec-t stagger-in" style="--stagger-i:5">Danh mục điểm dừng <small>${total} điểm</small></div>
+    <div class="tiles4 stagger-in" style="--stagger-i:6">
       ${[['fuel', '⛽', 'Xăng'], ['food', '🍜', 'Ăn uống'], ['spot', '📸', 'Check-in'], ['stay', '🏨', 'Lưu trú']].map(([k, i, l]) =>
     `<button class="tile spotlight-card ripple-host" onclick="selectedCat='${k}';selectedDay='ALL';switchTab('plan')"><span class="tile-ico">${i}</span><b>${cnt(k)}</b><span>${l}</span></button>`).join('')}
     </div>
 
-    <div class="sec-t stagger-in" style="--stagger-i:5">Chi tiêu <small>${trip.groupSize} người</small></div>
-    <div class="money spotlight-card ripple-host stagger-in" style="--stagger-i:6" onclick="switchTab('more')">
-      <div class="money-n" id="dashMoneyCounter">${fmtMoney(spent)}</div>
-      <div style="font-size:.82rem;color:var(--text-muted);font-weight:600">≈ ${fmtMoney(per)} mỗi người</div>
+    <!-- 5. TÀI CHÍNH & CHIA TIỀN NHÓM -->
+    <div class="sec-t stagger-in" style="--stagger-i:7">Tài chính & Chia nhóm <small>${trip.groupSize} người</small></div>
+    <div class="money spotlight-card ripple-host stagger-in" style="--stagger-i:8" onclick="switchTab('more')">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+        <div class="money-n" id="dashMoneyCounter">${fmtMoney(spent)}</div>
+        ${estTotal > 0 ? `<span style="font-size:0.74rem; font-weight:700; color:var(--text-muted);">Dự kiến: ${fmtMoney(estTotal)}</span>` : ''}
+      </div>
+      <div style="font-size:.8rem;color:var(--text-muted);font-weight:600;margin-top:2px;">≈ ${fmtMoney(per)} / người (${trip.expenses.length} khoản chi)</div>
       ${keys.length ? `<div class="stack">${keys.map(k => `<i data-tip="${CAT_LBL[k] || 'Khác'}: ${fmtMoney(by[k])} (${Math.round(by[k] / spent * 100)}%)" style="width:${by[k] / spent * 100}%;background:${CAT_COL[k] || CAT_COL.khac};color:${CAT_COL[k] || CAT_COL.khac}"></i>`).join('')}</div>
       <div class="legend">${keys.map(k => `<span><b style="background:${CAT_COL[k] || CAT_COL.khac}"></b>${CAT_LBL[k] || 'Khác'} ${fmtMoney(by[k])}</span>`).join('')}</div>`
-      : '<div style="margin-top:10px;font-size:.8rem;color:var(--text-muted)">Chưa có khoản chi. Ghi lại khi bấm “Đã đến” hoặc trong tab Tiện ích.</div>'}
+      : '<div style="margin-top:8px;font-size:.78rem;color:var(--text-muted)">Chưa phát sinh khoản chi thực tế. Chạm để ghi chi tiêu hoặc quản lý quỹ nhóm.</div>'}
     </div>
   `;
 
   animateCounter(document.getElementById('dashHeroCounter'), numVal, suffix, false);
   if (spent > 0) animateCounter(document.getElementById('dashMoneyCounter'), spent, '', true);
+  requestAnimationFrame(() => SmartMarqueeEngine.refreshAll(host));
 }
 
 /* -------------------- TAB 2: CO-PILOT AI COCKPIT -------------------- */
@@ -2009,6 +2275,7 @@ function stepCockpitTicker(delta) {
   }
   if (textEl) textEl.innerHTML = s.text;
   if (cntEl) cntEl.textContent = `${cockpitTickerIndex + 1}/${slides.length}`;
+  SmartMarqueeEngine.refreshAll(box);
 }
 
 function startCockpitTickerTimer() {
@@ -2109,8 +2376,8 @@ function renderCockpitRadarStripHtml() {
     <div id="cockpitRadarStrip" class="cockpit-radar-strip ${cls}">
       <span id="crsIcon" class="crs-icon">${icon}</span>
       <div class="crs-main" style="cursor:pointer;">
-        <div id="crsTitle" class="crs-title">${title}</div>
-        <div id="crsSub" class="crs-sub">${sub}</div>
+        <div class="crs-title auto-marquee"><span id="crsTitle" class="am-track">${title}</span></div>
+        <div class="crs-sub auto-marquee"><span id="crsSub" class="am-track">${sub}</span></div>
       </div>
       <div class="crs-actions">
         <button type="button" id="crsVehBtn" class="crs-pill-btn" title="Chuyển nhanh loại xe">${r.vehicleIcon} ${r.vehicleName}</button>
@@ -2180,6 +2447,7 @@ function updateCockpitRadarWidget() {
     if (icoEl) icoEl.textContent = '🛡️';
     if (titleEl) titleEl.textContent = `An toàn · Không camera trong ${r.alertDistMeters}m`;
     if (subEl) subEl.textContent = `🛣️ ${r.roadName} · ${r.isUrban ? 'Khu dân cư' : 'Ngoài ĐT'}`;
+  SmartMarqueeEngine.refreshAll(strip);
   }
 }
 
@@ -2297,17 +2565,24 @@ function renderFocusTab() {
       : (nextFuelIdx > idx ? `⛽ Còn ${nextFuelIdx - idx} chặng tới trạm xăng (${esc(trip.steps[nextFuelIdx].diemDen)})` : '⛽ Không có trạm xăng thêm trong danh sách');
 
     const weatherAlert = buildWeatherTransitionAlert();
-    const localWxShort = localWeather.temp !== null
-      ? `${localWeather.icon || '📍'} ${localWeather.temp}°C`
-      : '🛰️ Đo GPS';
-    const destWxShort = destWeather.temp !== null
-      ? `${destWeather.icon || '🌤️'} ${destWeather.temp}°C ${esc(destWeather.label)}`
-      : '--°C';
+    const wxClickAction = weatherAlert
+      ? `speakVietnamese(${JSON.stringify(weatherAlert)}, true)`
+      : 'toggleCockpitDrawer()';
+    const originWxText = localWeather.temp !== null
+      ? `📍 ${localWeather.icon || '🌤️'} ${localWeather.temp}°C ${esc(localWeather.label)}`
+      : `📍 🛰️ ${esc(localWeather.label || 'Đang đo GPS')}`;
     const diffBadge = (localWeather.temp !== null && destWeather.temp !== null && (destWeather.temp - localWeather.temp) !== 0)
       ? ` (${destWeather.temp - localWeather.temp > 0 ? '+' : ''}${destWeather.temp - localWeather.temp}°C)`
       : '';
-    const compactWeatherChip = userPrefs.ai.dualWeather
-      ? `<button type="button" class="dest-wx-chip ${weatherAlert ? 'is-warn' : ''}" onclick="${weatherAlert ? `speakVietnamese(${JSON.stringify(weatherAlert)}, true)` : 'toggleCockpitDrawer()'}" title="Vị trí hiện tại (${esc(localWeather.label)}) ➔ Đích đến (${esc(destWeather.label)})">📍 ${localWxShort} ➔ 🏁 ${destWxShort}${diffBadge}</button>`
+    const destWxText = destWeather.temp !== null
+      ? `🏁 ${destWeather.icon || '🌤️'} ${destWeather.temp}°C ${esc(destWeather.label)}${diffBadge}`
+      : '🏁 --°C';
+
+    const originWxChip = userPrefs.ai.dualWeather
+      ? `<button type="button" class="dest-wx-chip is-origin" onclick="${wxClickAction}" title="Thời tiết tại vị trí hiện tại">${originWxText}</button>`
+      : '';
+    const destWxChip = userPrefs.ai.dualWeather
+      ? `<button type="button" class="dest-wx-chip ${weatherAlert ? 'is-warn' : ''}" onclick="${wxClickAction}" title="Thời tiết tại điểm đến">${destWxText}</button>`
       : '';
 
     const infoSlides = buildCockpitInfoSlides(active, fuelShort, aiTips, weatherAlert);
@@ -2331,16 +2606,19 @@ function renderFocusTab() {
 
           <div class="seg" aria-label="Tiến độ trong ngày">${daySteps.map(s => `<i class="${s.trangThai === 'đã đi' ? 'd' : s.id === active.id ? 'a' : ''}"></i>`).join('')}</div>
 
-          <!-- HÀNG 2: ĐIỂM ĐẾN 2 DÒNG GỌN + CHIP THỜI TIẾT TÍCH HỢP -->
+          <!-- HÀNG 2: THỜI TIẾT ĐIỂM ĐI + ĐIỂM ĐẾN 1 DÒNG TRƯỢT + MỤC TIÊU 1 DÒNG TRƯỢT & THỜI TIẾT ĐÍCH -->
           <div class="route-vector-box">
-            <div class="rv-from-line">Từ: <b>${esc(active.diemDi || 'Vị trí hiện tại')}</b></div>
+            <div class="rv-top-split">
+              <div class="rv-from-line auto-marquee"><span class="am-track">Từ: <b>${esc(active.diemDi || 'Vị trí hiện tại')}</b></span></div>
+              ${originWxChip}
+            </div>
             <div class="rv-dest-row">
               <span class="rv-dest-sonar"></span>
-              <div class="dest" title="${esc(active.diemDen)}">${esc(active.diemDen)}</div>
+              <div class="dest auto-marquee" title="${esc(active.diemDen)}"><span class="am-track">${esc(active.diemDen)}</span></div>
             </div>
-            <div class="rv-meta-strip">
-              <span class="rv-purpose">🎯 ${esc(active.mucDich || 'Di chuyển')}</span>
-              ${compactWeatherChip}
+            <div class="rv-bottom-split">
+              <div class="rv-purpose-full auto-marquee"><span class="am-track">🎯 ${esc(active.mucDich || 'Di chuyển')}</span></div>
+              ${destWxChip}
             </div>
           </div>
 
@@ -2390,7 +2668,7 @@ function renderFocusTab() {
             <button type="button" class="cit-nav-btn" onclick="stepCockpitTicker(-1)" title="Mục trước">‹</button>
             <div class="cit-body" onclick="toggleCockpitDrawer()" role="button" tabindex="0" title="Chạm để xem tất cả thông tin cùng lúc">
               <span class="cit-badge ${curSlide.cls}">${curSlide.icon} ${curSlide.tag}</span>
-              <span class="cit-text" id="citText">${curSlide.text}</span>
+              <span class="cit-text auto-marquee"><span id="citText" class="am-track">${curSlide.text}</span></span>
             </div>
             <button type="button" class="cit-count-btn" onclick="stepCockpitTicker(1)" title="Chuyển mục tiếp theo">
               <span id="citCounter">${curSlideIdx + 1}/${infoSlides.length}</span> ›
@@ -2422,6 +2700,7 @@ function renderFocusTab() {
     `;
     updateLegTimer();
     startCockpitTickerTimer();
+    requestAnimationFrame(() => SmartMarqueeEngine.refreshAll(hero));
   } else if (next) {
     const idx = trip.steps.indexOf(next);
     const aiTips = generateStepAIInsights(next, trip.steps);
@@ -2945,18 +3224,26 @@ async function handleExcelUpload(e) {
 }
 
 async function exportToExcel() {
+  const trip = getTrip();
+  const header = ['Day', 'Time đi', 'Time đến', 'Time di chuyển', 'Time lưu trú', 'Điểm đi', 'Điểm đến', 'Địa chỉ', 'Link google map', 'Mục đích', 'Ghi chú', 'Chi phí ăn uống', 'Chi phí vui chơi', 'Chi phí lưu trú', 'Chi phí di chuyển', 'Chi phí thực tế', 'Trạng thái'];
+  const rows = trip.steps.map(s => [s.day, s.timeDi, s.timeDen, s.timeDiChuyen, s.timeLuuTru, s.diemDi, s.diemDen, s.diaChi, s.mapLink, s.mucDich, s.note || '', s.cpAnUong || 0, s.cpVuiChoi || 0, s.cpLuuTru || 0, s.cpDiChuyen || 0, s.thucTe || 0, s.trangThai]);
+  const safeName = trip.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9 ]/g, '_');
   try {
     const XLSX = await ensureXlsxLoaded();
-    const trip = getTrip();
-    const header = ['Day', 'Time đi', 'Time đến', 'Time di chuyển', 'Time lưu trú', 'Điểm đi', 'Điểm đến', 'Địa chỉ', 'Link google map', 'Mục đích', 'Ghi chú', 'Chi phí ăn uống', 'Chi phí vui chơi', 'Chi phí lưu trú', 'Chi phí di chuyển', 'Chi phí thực tế', 'Trạng thái'];
-    const data = [header, ...trip.steps.map(s => [s.day, s.timeDi, s.timeDen, s.timeDiChuyen, s.timeLuuTru, s.diemDi, s.diemDen, s.diaChi, s.mapLink, s.mucDich, s.note || '', s.cpAnUong || 0, s.cpVuiChoi || 0, s.cpLuuTru || 0, s.cpDiChuyen || 0, s.thucTe || 0, s.trangThai])];
-    const ws = XLSX.utils.aoa_to_sheet(data);
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Plan detail');
-    XLSX.writeFile(wb, `${trip.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9 ]/g, '_')}.xlsx`);
+    XLSX.writeFile(wb, `${safeName}.xlsx`);
     showToast('📤 Đã xuất file Excel!');
   } catch (err) {
-    showToast('❌ Không thể xuất Excel (kiểm tra mạng)');
+    const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${safeName}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('📴 Đang ngoại tuyến: Đã xuất dự phòng file CSV!');
   }
 }
 

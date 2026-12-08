@@ -1,3 +1,153 @@
+
+/* ==========================================================================
+   SMART AUTOMOTIVE AUTO-SCROLL ENGINE (SLOW RELAXED PAN + EXTENDED PAUSES)
+   ========================================================================== */
+const SmartMarqueeEngine = (() => {
+  const activeAnims = new WeakMap();
+  const pausedEls = new WeakSet();
+
+  function stopAnim(el, inner) {
+    const prev = activeAnims.get(el);
+    if (prev) {
+      if (prev.cancel) prev.cancel();
+      if (prev.rafId) cancelAnimationFrame(prev.rafId);
+      activeAnims.delete(el);
+    }
+    if (inner) inner.style.transform = 'translate3d(0, 0, 0)';
+    el.classList.remove('is-overflow');
+  }
+
+  function measureOne(el) {
+    if (!el || !el.isConnected) return;
+    const inner = el.querySelector('.am-track');
+    if (!inner) return;
+
+    const boxW = el.getBoundingClientRect().width;
+    if (boxW <= 0) return;
+
+    const prevAnim = activeAnims.get(el);
+    const textW = Math.max(inner.scrollWidth, inner.getBoundingClientRect().width);
+    const overflowPx = Math.ceil(textW - boxW);
+
+    if (overflowPx <= 3) {
+      stopAnim(el, inner);
+      return;
+    }
+
+    const shiftPx = -(overflowPx + 12);
+    if (prevAnim && prevAnim.shiftPx === shiftPx) return;
+
+    stopAnim(el, inner);
+    el.classList.add('is-overflow');
+
+    // Calm reading speed (~24 px/sec) + generous pauses at start (2.6s) & end (2.3s)
+    const panMs = Math.max(3800, Math.min(22000, Math.round((overflowPx / 24) * 1000)));
+    const pauseStartMs = 2600;
+    const pauseEndMs = 2300;
+    const resetMs = 450;
+    const totalMs = pauseStartMs + panMs + pauseEndMs + resetMs;
+    const p1 = pauseStartMs / totalMs;
+    const p2 = (pauseStartMs + panMs) / totalMs;
+    const p3 = (pauseStartMs + panMs + pauseEndMs) / totalMs;
+
+    if (typeof inner.animate === 'function') {
+      const anim = inner.animate(
+        [
+          { transform: 'translate3d(0px, 0, 0)', offset: 0 },
+          { transform: 'translate3d(0px, 0, 0)', offset: p1 },
+          { transform: `translate3d(${shiftPx}px, 0, 0)`, offset: p2 },
+          { transform: `translate3d(${shiftPx}px, 0, 0)`, offset: p3 },
+          { transform: 'translate3d(0px, 0, 0)', offset: 1 }
+        ],
+        {
+          duration: totalMs,
+          iterations: Infinity,
+          easing: 'linear'
+        }
+      );
+      if (pausedEls.has(el)) anim.pause();
+      activeAnims.set(el, { shiftPx, anim, cancel: () => anim.cancel() });
+    } else {
+      let startTs = performance.now();
+      let rafId = 0;
+      const tick = (now) => {
+        if (!el.isConnected) return;
+        if (!pausedEls.has(el)) {
+          const elapsed = (now - startTs) % totalMs;
+          let x = 0;
+          if (elapsed > pauseStartMs && elapsed <= pauseStartMs + panMs) {
+            const t = (elapsed - pauseStartMs) / panMs;
+            x = shiftPx * t;
+          } else if (elapsed > pauseStartMs + panMs && elapsed <= pauseStartMs + panMs + pauseEndMs) {
+            x = shiftPx;
+          }
+          inner.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+        }
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+      activeAnims.set(el, { shiftPx, rafId, cancel: () => cancelAnimationFrame(rafId) });
+    }
+  }
+
+  function refreshAll(root = document) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.auto-marquee').forEach(measureOne);
+  }
+
+  function setPaused(el, paused) {
+    if (!el) return;
+    const rec = activeAnims.get(el);
+    if (paused) {
+      pausedEls.add(el);
+      el.classList.add('is-paused');
+      if (rec && rec.anim) rec.anim.pause();
+    } else {
+      pausedEls.delete(el);
+      el.classList.remove('is-paused');
+      if (rec && rec.anim) rec.anim.play();
+    }
+  }
+
+  function init() {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('resize', () => refreshAll(), { passive: true });
+    document.addEventListener('pointerdown', e => {
+      const m = e.target.closest('.auto-marquee');
+      if (m) setPaused(m, true);
+    }, { passive: true });
+    document.addEventListener('pointerup', () => {
+      setTimeout(() => {
+        document.querySelectorAll('.auto-marquee.is-paused').forEach(el => setPaused(el, false));
+      }, 1200);
+    }, { passive: true });
+
+    if ('MutationObserver' in window) {
+      let rafPending = false;
+      const obs = new MutationObserver(() => {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          refreshAll();
+        });
+      });
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => refreshAll());
+    }
+    setTimeout(() => refreshAll(), 80);
+    setTimeout(() => refreshAll(), 450);
+    setInterval(() => {
+      if (!document.hidden) refreshAll();
+    }, 2000);
+  }
+
+  return { refreshAll, measureOne, init };
+})();
+
 /* ==========================================================================
    PHUOTNAV DAILY — MAPLIBRE GL JS 3D/2D TURN-BY-TURN NAVIGATION +
    GPS SPEEDOMETER, CAMERA RADAR, 1-TAP PINNING, HUD & DECREE 168 FINES
@@ -76,6 +226,8 @@ function toggleBottomSheet(forceState) {
   const hint = document.getElementById('sheetExpandHint');
   if (sheet) sheet.classList.toggle('is-expanded', bottomSheetExpanded);
   if (hint) hint.innerHTML = bottomSheetExpanded ? '<span>▼</span>' : '<span>▲</span>';
+  requestAnimationFrame(() => SmartMarqueeEngine.refreshAll());
+  setTimeout(() => SmartMarqueeEngine.refreshAll(), 360);
 }
 
 function cycleMapCameraMode() {
@@ -96,7 +248,13 @@ function escapeHtmlDaily(str) {
 
 function setTextSafe(id, val) {
   const el = document.getElementById(id);
-  if (el) el.textContent = val;
+  if (el) {
+    el.textContent = val;
+    const marqueeBox = el.closest('.auto-marquee');
+    if (marqueeBox && typeof SmartMarqueeEngine !== 'undefined') {
+      requestAnimationFrame(() => SmartMarqueeEngine.measureOne(marqueeBox));
+    }
+  }
   return el;
 }
 
@@ -191,7 +349,7 @@ async function searchPlacesOsm(query) {
   if (!results.length) {
     try {
       const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&limit=6&q=${encodeURIComponent(query)}`;
-      const res2 = await fetch(nomUrl);
+      const res2 = await fetchWithTimeout(nomUrl, {}, 8000);
       if (res2.ok) {
         const arr = await res2.json();
         results = arr.map(item => ({
@@ -291,10 +449,20 @@ function drawRouteOnMapLibre() {
   else navMap.once('styledata', applyLayer);
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: ctrl.signal });
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
 async function calculateOsrmRoute(startLat, startLon, destLat, destLon, isStart = false) {
   try {
     const url = `https://router.project-osrm.org/route/v1/driving/${startLon},${startLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`;
-    const res = await fetch(url);
+    const res = await fetchWithTimeout(url, {}, 8500);
     if (!res.ok) throw new Error('OSRM error');
     const data = await res.json();
     if (!data.routes || !data.routes.length) {
@@ -920,11 +1088,7 @@ function toggleDailySim() {
     if (!dailyStartRoadName) dailyStartRoadName = pt.roadName;
     if (dailyCurrentSpeed > dailyMaxSpeed) dailyMaxSpeed = dailyCurrentSpeed;
     setTextSafe('dailySpeedNum', dailyCurrentSpeed);
-  const arcEl = document.getElementById('dailySpeedArcPath');
-  if (arcEl) {
-    const pct = Math.min(1, Math.max(0, dailyCurrentSpeed) / 110);
-    arcEl.setAttribute('stroke-dashoffset', String(136 - 136 * pct));
-  }
+
     setTextSafe('dailyDistVal', dailyDistanceKm.toFixed(1) + ' km');
     setTextSafe('dailyMaxReachedVal', dailyMaxSpeed + ' km/h');
 
@@ -969,6 +1133,7 @@ function renderRadarUI(st, cfg) {
   setTextSafe('zoneToggleBtn', (cfg.isUrban ? '🏙️ Khu dân cư' : '🛣️ Ngoài đô thị') + (cfg.autoZone ? ' · Auto' : ''));
   setTextSafe('roadStructureChip', '🛤️ ' + st.roadStructureLabel);
   setTextSafe('dailySpeedRuleHint', st.sourceLabel);
+  SmartMarqueeEngine.refreshAll();
 
   const signMaxVal = document.getElementById('signMaxVal');
   if (signMaxVal) { if (st.maxSpeed === 0 && st.roadType === 'motorway') {
@@ -1189,7 +1354,14 @@ function startDailyGps() {
   );
 }
 
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => SmartMarqueeEngine.init());
+} else {
+  SmartMarqueeEngine.init();
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  SmartMarqueeEngine.init();
   RoadRadarEngine.setConfig({ simActive: false });
   const cfg = RoadRadarEngine.getConfig();
   const _az = document.getElementById('autoZoneChk'); if (_az) _az.checked = cfg.autoZone !== false;

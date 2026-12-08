@@ -714,3 +714,193 @@ body.daily-mode[data-theme="light"] .veh-pill.active { color: #0d9488; }
   border-left-color: #ef4444;
   background: rgba(239, 68, 68, 0.1);
 }
+
+
+/* ==========================================================================
+   SMART AUTOMOTIVE AUTO-SCROLL (SINGLE-LINE ZERO-TRUNCATION MARQUEE)
+   ========================================================================== */
+.auto-marquee {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.auto-marquee .am-track {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.auto-marquee.is-overflow {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 94%, transparent 100%);
+}
+
+.auto-marquee.is-overflow .am-track {
+  animation: smartAutoScrollX var(--am-dur, 7s) ease-in-out infinite;
+}
+
+.auto-marquee:hover .am-track,
+.auto-marquee.is-paused .am-track {
+  animation-play-state: paused !important;
+}
+
+@keyframes smartAutoScrollX {
+  0%, 22% {
+    transform: translate3d(0, 0, 0);
+  }
+  74%, 92% {
+    transform: translate3d(var(--am-shift, 0px), 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hda-title,
+.hda-sub,
+.hm-street {
+  text-overflow: clip !important;
+}
+
+
+/* ==========================================================================
+   BULLETPROOF AUTO-MARQUEE TRACK SIZING (v35)
+   ========================================================================== */
+.auto-marquee {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+
+.auto-marquee .am-track {
+  display: inline-block !important;
+  width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+  will-change: transform;
+}
+
+.rv-dest-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.rv-dest-row .dest {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+
+/* ==========================================================================
+   DAILY TAB SINGLE-LINE AUTO-MARQUEE OPTIMIZATION (v36)
+   ========================================================================== */
+.hud-dynamic-alert,
+.hda-content,
+.hud-maneuver-card,
+.hm-body,
+.cap-info-block,
+.cms-quick-chip,
+.r-chip,
+.ea-card {
+  min-width: 0 !important;
+}
+
+.cms-quick-chip {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+.r-chip,
+.speed-rule-hint,
+.ea-card > span {
+  display: block !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+}
+
+
+/* ==========================================================================
+   FIX TURN-BY-TURN MANEUVER CAPSULE OVERFLOW & WRAPPING (v37)
+   ========================================================================== */
+.hud-maneuver-card {
+  overflow: hidden !important;
+  height: 42px !important;
+  padding: 0 7px !important;
+  gap: 6px !important;
+}
+
+.hm-arrow {
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 0.95rem !important;
+  flex-shrink: 0 !important;
+}
+
+.hm-body {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  gap: 1px !important;
+}
+
+.hm-top-line {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+.hm-dist {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  font-size: 0.78rem !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  color: #ffffff !important;
+}
+
+.hm-eta {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  font-size: 0.62rem !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  color: #a7f3d0 !important;
+}
+
+.hm-street {
+  width: 100% !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  color: #ffffff !important;
+}

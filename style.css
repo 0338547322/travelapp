@@ -2733,3 +2733,466 @@ body.no-thumb-bar .tab-bar {
   border-color: rgba(245, 158, 11, 0.5) !important;
   color: var(--warning) !important;
 }
+
+
+/* Full-width Destination Purpose + Top-Right Dual-Weather Pill (v32) */
+.rv-top-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.rv-top-split .rv-from-line {
+  margin-bottom: 0 !important;
+  flex: 1;
+  min-width: 0;
+}
+
+.rv-top-split .dest-wx-chip {
+  flex-shrink: 0;
+  max-width: 66% !important;
+}
+
+.rv-purpose-full {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--accent);
+  white-space: normal;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
+/* Split Origin & Destination Weather Badges + Full Purpose Layout (v33) */
+.rv-top-split .dest-wx-chip.is-origin {
+  max-width: 56% !important;
+  background: rgba(148, 163, 184, 0.14) !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+  color: #e2e8f0 !important;
+}
+
+.rv-bottom-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+  margin-top: 5px;
+}
+
+.rv-bottom-split .rv-purpose-full {
+  margin-top: 0 !important;
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+
+.rv-bottom-split .dest-wx-chip {
+  flex: 0 0 auto;
+  max-width: 100% !important;
+}
+
+
+/* ==========================================================================
+   SMART AUTOMOTIVE AUTO-SCROLL (SINGLE-LINE ZERO-TRUNCATION MARQUEE)
+   ========================================================================== */
+.auto-marquee {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.auto-marquee .am-track {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.auto-marquee.is-overflow {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 94%, transparent 100%);
+}
+
+.auto-marquee.is-overflow .am-track {
+  animation: smartAutoScrollX var(--am-dur, 7s) ease-in-out infinite;
+}
+
+.auto-marquee:hover .am-track,
+.auto-marquee.is-paused .am-track {
+  animation-play-state: paused !important;
+}
+
+@keyframes smartAutoScrollX {
+  0%, 22% {
+    transform: translate3d(0, 0, 0);
+  }
+  74%, 92% {
+    transform: translate3d(var(--am-shift, 0px), 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   SINGLE-LINE AUTO-SCROLLING COCKPIT OVERRIDES (v34)
+   ========================================================================== */
+.cockpit-hud .dest {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: unset !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  font-size: 1.05rem !important;
+  line-height: 1.25 !important;
+}
+
+.rv-bottom-split {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-top: 5px !important;
+}
+
+.rv-bottom-split .rv-purpose-full {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: unset !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+.rv-bottom-split .dest-wx-chip {
+  flex: 0 0 auto !important;
+  max-width: 54% !important;
+}
+
+.cit-text {
+  flex: 1;
+  min-width: 0;
+  text-overflow: clip !important;
+}
+
+.crs-title,
+.crs-sub {
+  text-overflow: clip !important;
+}
+
+
+/* ==========================================================================
+   BULLETPROOF AUTO-MARQUEE TRACK SIZING (v35)
+   ========================================================================== */
+.auto-marquee {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+
+.auto-marquee .am-track {
+  display: inline-block !important;
+  width: max-content !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+  will-change: transform;
+}
+
+.rv-dest-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.rv-dest-row .dest {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+}
+
+
+/* ==========================================================================
+   COMPACT MISSION CONTROL DASHBOARD (v39 — ZERO DEAD SPACE + FULL TELEMETRY)
+   ========================================================================== */
+.hx.is-compact {
+  border-radius: 24px !important;
+  padding: 14px 15px !important;
+  margin-bottom: 10px !important;
+}
+
+.hx.is-compact .hx-trip {
+  margin-bottom: 8px !important;
+  align-items: center !important;
+}
+
+.hx-day-pill {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.hx-compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hx.is-compact .hx-num {
+  font-size: 2.65rem !important;
+  line-height: 0.92 !important;
+}
+
+.hx.is-compact .hx-lbl {
+  font-size: 0.84rem !important;
+  line-height: 1.2 !important;
+  padding-bottom: 0 !important;
+}
+
+.hx-mini-stats {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.hx-mini-stats > div {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 5px 8px;
+  text-align: center;
+  min-width: 48px;
+}
+
+.hx-mini-stats b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.hx-mini-stats span {
+  display: block;
+  font-size: 0.62rem;
+  opacity: 0.75;
+  margin-top: 1px;
+}
+
+.hx.is-compact .hx-sub {
+  margin-top: 9px !important;
+  font-size: 0.8rem !important;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 6px 10px;
+  border-radius: 11px;
+}
+
+.hx.is-compact .hx-track {
+  margin-top: 9px !important;
+  height: 7px !important;
+}
+
+.hx-btn-row {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hx.is-compact .hx-go {
+  margin-top: 0 !important;
+  min-height: 44px !important;
+  height: 44px !important;
+  border-radius: 14px !important;
+  font-size: 0.9rem !important;
+}
+
+.hx-go-radar {
+  min-height: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  font: 800 0.86rem var(--font-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-decoration: none;
+  transition: transform 0.16s var(--spring-bounce);
+}
+.hx-go-radar:active { transform: scale(0.96); }
+
+/* 4-Card Live System & Safety Grid */
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dk-card {
+  appearance: none;
+  text-align: left;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 10px 11px;
+  color: var(--text-main);
+  cursor: pointer;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.16s var(--spring-bounce);
+}
+.dk-card:active { transform: scale(0.97); }
+
+.dk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.dk-tag {
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dk-tag.is-wx { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+.dk-tag.is-ok { background: rgba(52, 211, 153, 0.16); color: var(--success); }
+.dk-tag.is-sos { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+
+.dk-val {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dk-sub {
+  font-size: 0.69rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.dk-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.dk-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--success));
+}
+
+
+/* ==========================================================================
+   V40 HARD LOCK: ZERO EMPTY SPACE ON DASHBOARD HERO CARD
+   ========================================================================== */
+#view-dash.active,
+#dashboardContent {
+  display: block !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+#dashboardContent .hx,
+#dashboardContent .hx.is-compact {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 13px 14px !important;
+  margin-top: 0 !important;
+  margin-bottom: 10px !important;
+  border-radius: 22px !important;
+}
+
+#dashboardContent .hx .hx-orb,
+#dashboardContent .hx .glare-sheen {
+  display: none !important;
+}
+
+.hx-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hx-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #5eead4;
+}
+
+.hx-live-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  box-shadow: 0 0 8px #2dd4bf;
+}
+
+.hx-quick-links {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hx-quick-links button {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 0.68rem var(--font-main);
+  padding: 3px 8px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.hx-quick-links button:active { transform: scale(0.95); }
