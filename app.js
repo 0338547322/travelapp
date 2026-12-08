@@ -875,8 +875,9 @@ function jumpToActiveInPlan() {
     setTimeout(() => {
       const el = document.getElementById(`step_${active.id}`);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         el.classList.add('open');
+        const y = el.getBoundingClientRect().top + window.scrollY - 235;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
       }
     }, 100);
   }

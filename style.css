@@ -3196,3 +3196,40 @@ body.no-thumb-bar .tab-bar {
   cursor: pointer;
 }
 .hx-quick-links button:active { transform: scale(0.95); }
+
+
+
+/* ==========================================================================
+   V44: CLEAR BREATHING GAP BETWEEN FILTER BAR & STICKY DAY HEADER
+   ========================================================================== */
+#view-plan .sticky-filter {
+  top: calc(46px + var(--safe-top)) !important;
+  z-index: 35 !important;
+  background: var(--bg-app) !important;
+  margin: 0 -14px 16px !important;
+  padding: 8px 14px 12px !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 0 18px 18px !important;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55) !important;
+}
+
+#timelineContainer {
+  padding-top: 14px !important;
+}
+
+#timelineContainer .dh {
+  position: sticky !important;
+  top: calc(188px + var(--safe-top)) !important;
+  z-index: 25 !important;
+  background: var(--bg-app) !important;
+  margin: 22px -6px 12px !important;
+  padding: 10px 8px 8px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-bottom: 2px solid var(--signal) !important;
+  border-radius: 10px 10px 0 0 !important;
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.6) !important;
+}
+
+#timelineContainer .dh:first-child {
+  margin-top: 6px !important;
+}
