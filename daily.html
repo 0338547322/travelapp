@@ -8,56 +8,61 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#050911" />
-  <title>PhượtNav Daily — Cyber-Cockpit HUD & MapLibre 3D</title>
+  <title>PhượtNav Daily — Pure-Map Cyber HUD</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
-  <link rel="stylesheet" href="style.css?v=27" />
-  <link rel="stylesheet" href="daily.css?v=27" />
+  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="daily.css?v=28" />
 </head>
 
 <body class="daily-mode" data-theme="dark">
 
   <!-- LỚP 1: BẢN ĐỒ VECTOR 3D/2D FULL-BLEED 100DVH -->
   <div id="dailyMiniMapContainer" class="full-bleed-map" aria-label="Bản đồ dẫn đường 3D/2D"></div>
-  <div class="hud-vignette-overlay" aria-hidden="true"></div>
 
   <div id="toast" class="toast" role="status" aria-live="polite">
     <span id="toastText"></span>
     <div class="toast-bar"></div>
   </div>
 
-  <!-- LỚP 2: COMPACT TOP DYNAMIC HUD (CHỈ 1 DẢI MẢNH TRÊN MOBILE — KHÔNG CHE BẢN ĐỒ) -->
+  <!-- LỚP 2: ULTRA-COMPACT SINGLE-ROW TOP PILL (CHỈ CHIẾM ~44PX TRÊN MOBILE) -->
   <header class="hud-top-stack" id="hudTopStack">
-    <!-- Thanh trạng thái hợp nhất: Nút Back + Viên thuốc Telemetry/Cảnh báo động + Nút Tìm kiếm thu gọn + AI Voice -->
     <div class="hud-compact-bar" id="hudCompactBar">
       <a href="index.html" class="hud-orb-btn" title="Về lịch trình" aria-label="Về lịch trình">←</a>
 
-      <!-- Viên thuốc trạng thái & Cảnh báo sớm thông minh (Dynamic Telemetry Pill) -->
+      <!-- Viên thuốc hợp nhất: Mặc định hiển thị trạng thái Radar siêu gọn; tự động biến hình khi có Chỉ rẽ hoặc Cảnh báo -->
       <div class="hud-dynamic-alert is-safe" id="dynamicAlertCard" onclick="toggleBottomSheet(true)" role="button" tabindex="0">
-        <div class="hda-sonar-wrap">
-          <span class="hda-sonar-ring"></span>
-          <span class="hda-icon" id="hdaIcon">🛡️</span>
-        </div>
+        <span class="hda-icon" id="hdaIcon">🛡️</span>
         <div class="hda-content">
-          <div class="hda-title" id="hdaTitle">RADAR SẴN SÀNG · 450M</div>
-          <div class="hda-sub" id="hdaSub">🛣️ Đang quét OpenStreetMap...</div>
+          <div class="hda-title" id="hdaTitle">Radar 450m · An toàn</div>
+          <div class="hda-sub" id="hdaSub">Đang quét OpenStreetMap...</div>
         </div>
         <div class="hda-badge" id="hdaBadge" style="display:none;">60</div>
       </div>
 
-      <!-- Nút mở/đóng ô tìm kiếm (Thu gọn 38px trên mobile, bung rộng khi chạm) -->
-      <button type="button" class="hud-orb-btn hud-search-toggle" id="searchToggleBtn" onclick="toggleCompactSearch()" title="Tìm điểm đến" aria-label="Tìm điểm đến">🔍</button>
+      <!-- Thẻ chỉ rẽ 1 dòng siêu gọn (Khi đang dẫn đường OSRM, tự động thay thế vị trí viên thuốc trên nếu chưa có báo động đỏ/vàng) -->
+      <div class="hud-maneuver-card" id="turnNavBanner" style="display:none;">
+        <div class="hm-arrow" id="turnArrowIcon">⬆️</div>
+        <div class="hm-body">
+          <div class="hm-top-line">
+            <span class="hm-dist" id="turnDistText">-- m</span>
+            <span class="hm-eta" id="turnEtaStrip">-- km · --:--</span>
+          </div>
+          <div class="hm-street" id="turnInstructionText">Đang tính tuyến...</div>
+        </div>
+        <button type="button" class="hm-end-btn" onclick="clearActiveNavigation()" title="Kết thúc dẫn đường">✕</button>
+      </div>
 
-      <!-- Nút giọng nói AI Co-Pilot -->
+      <button type="button" class="hud-orb-btn hud-search-toggle" id="searchToggleBtn" onclick="toggleCompactSearch()" title="Tìm điểm đến" aria-label="Tìm điểm đến">🔍</button>
       <button type="button" id="dailyVoiceBtn" class="hud-orb-btn hud-voice-btn on" onclick="toggleDailyVoice()" title="Bật/tắt giọng nói AI">
         <span class="ai-eq-bars"><i></i><i></i><i></i></span>
       </button>
     </div>
 
-    <!-- Thanh nhập tìm kiếm thả nổi (Chỉ hiện khi bấm kính lúp 🔍 hoặc trên màn hình rộng) -->
+    <!-- Thanh nhập tìm kiếm thả nổi (Chỉ bung khi chạm 🔍) -->
     <div class="hud-search-drawer" id="hudSearchDrawer">
       <div class="hud-search-bar">
         <span class="hud-search-ico">🔍</span>
@@ -75,97 +80,70 @@
       </div>
       <div id="destSearchResults" class="hud-search-dropdown" style="display:none;"></div>
     </div>
-
-    <!-- Thẻ Chỉ dẫn rẽ từng bước siêu gọn (Chỉ xuất hiện khi đang dẫn đường OSRM) -->
-    <div class="hud-maneuver-card" id="turnNavBanner" style="display:none;">
-      <div class="hm-arrow" id="turnArrowIcon">⬆️</div>
-      <div class="hm-body">
-        <div class="hm-top-line">
-          <span class="hm-dist" id="turnDistText">Đang tính tuyến...</span>
-          <span class="hm-eta" id="turnEtaStrip">Còn -- km · --:--</span>
-        </div>
-        <div class="hm-street" id="turnInstructionText">Đang kết nối OSRM</div>
-      </div>
-      <button type="button" class="hm-end-btn" onclick="clearActiveNavigation()" title="Kết thúc dẫn đường">✕</button>
-    </div>
   </header>
 
-  <!-- LỚP 3: CỤM NÚT ĐIỀU KHIỂN GÓC NHÌN BẢN ĐỒ NỔI BÊN PHẢI (THUMB-ZONE) -->
+  <!-- LỚP 3: CỤM NÚT GÓC NHÌN BẢN ĐỒ GỌN MÉP PHẢI -->
   <aside class="map-floating-controls" aria-label="Điều khiển góc nhìn bản đồ">
-    <button type="button" class="mfc-btn active" id="perspCycleBtn" onclick="cycleMapCameraMode()" title="Đổi góc nhìn 3D Xe / 2D Xoay / 2D Bắc">
+    <button type="button" class="mfc-btn active" id="perspCycleBtn" onclick="cycleMapCameraMode()" title="Đổi góc nhìn 3D / 2D">
       <span id="perspCycleIco">🧭</span>
       <small id="perspCycleLbl">3D</small>
     </button>
-    <button type="button" class="mfc-btn" onclick="recenterNavMap()" title="Khóa tâm bản đồ về vị trí xe">
+    <button type="button" class="mfc-btn" onclick="recenterNavMap()" title="Khóa tâm xe">
       <span>🎯</span>
       <small>Tâm</small>
     </button>
-    <button type="button" class="mfc-btn" id="themeCycleBtn" onclick="cycleDailyTheme()" title="Chuyển giao diện Ngày / Đêm / Tự động">
+    <button type="button" class="mfc-btn" id="themeCycleBtn" onclick="cycleDailyTheme()" title="Ngày / Đêm / Auto">
       <span id="themeCycleIco">🌓</span>
       <small id="themeCycleLbl">Auto</small>
     </button>
-    <button type="button" class="mfc-btn" id="hudMirrorBtn" onclick="toggleHudMirror()" title="Lật gương chiếu kính lái ô tô">
+    <button type="button" class="mfc-btn" id="hudMirrorBtn" onclick="toggleHudMirror()" title="Lật gương kính lái HUD">
       <span>🪞</span>
       <small>HUD</small>
     </button>
   </aside>
 
-  <!-- LỚP 4: CYBER-COCKPIT INSTRUMENT CLUSTER & DRAWER -->
-  <section class="nav-bottom-sheet" id="navBottomSheet" aria-label="Bảng điều khiển tốc độ và tiện ích">
-    <div class="sheet-grab-area" onclick="toggleBottomSheet()">
-      <div class="sheet-grab-pill"></div>
-    </div>
+  <!-- LỚP 4: FLOATING BOTTOM MICRO-CAPSULE (CHỈ CAO 64PX KHI THU GỌN — GIẢI PHÓNG >82% BẢN ĐỒ) -->
+  <section class="nav-bottom-sheet" id="navBottomSheet" aria-label="Thanh điều khiển tốc độ">
+    <!-- Hàng đơn duy nhất khi thu gọn: [ Tốc độ | Biển báo | Xe & Km | Ghim Cam | Mở rộng ] -->
+    <div class="cockpit-capsule-row" id="speedClusterBox">
+      <!-- 1. Số tốc độ thực tế + vòng tiến trình viền -->
+      <div class="cap-speed-block" onclick="toggleBottomSheet()">
+        <span class="csg-num" id="dailySpeedNum">0</span>
+        <span class="csg-unit">KM/H</span>
+      </div>
 
-    <!-- PHẦN LUÔN HIỂN THỊ (PEEK CYBER-COCKPIT) -->
-    <div class="cockpit-peek-row">
-      <!-- Cụm đồng hồ tốc độ vòng cung Telemetry + Biển báo VN -->
-      <div class="cockpit-speed-group" id="speedClusterBox">
-        <div class="csg-gauge-wrap">
-          <svg class="csg-telemetry-arc" viewBox="0 0 110 62" aria-hidden="true">
-            <defs>
-              <linearGradient id="cyberSpeedGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#2dd4bf" />
-                <stop offset="65%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#f59e0b" />
-              </linearGradient>
-            </defs>
-            <path d="M 12 52 A 43 43 0 0 1 98 52" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="7" stroke-linecap="round"/>
-            <path id="dailySpeedArcPath" d="M 12 52 A 43 43 0 0 1 98 52" fill="none" stroke="url(#cyberSpeedGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="136" stroke-dashoffset="136"/>
-          </svg>
-          <div class="csg-readout">
-            <span class="csg-num" id="dailySpeedNum">0</span>
-            <span class="csg-unit">KM/H</span>
-          </div>
+      <!-- 2. Biển báo tốc độ chuẩn VN (Chạm để tra NĐ 168) -->
+      <div class="cap-signs-block">
+        <div class="vn-sign-min" id="signMinBox" style="display:none;" title="Tốc độ tối thiểu">
+          <b id="signMinVal">60</b>
         </div>
-
-        <div class="csg-signs">
-          <div class="vn-sign-min" id="signMinBox" style="display:none;" title="Tốc độ tối thiểu">
-            <b id="signMinVal">60</b>
-            <span>MIN</span>
-          </div>
-          <div class="vn-sign-max" id="signMaxBox" onclick="openDecree168Sheet()" title="Bấm tra cứu phạt Nghị định 168">
-            <b id="signMaxVal">50</b>
-            <span>MAX</span>
-          </div>
+        <div class="vn-sign-max" id="signMaxBox" onclick="openDecree168Sheet()" title="Tra cứu phạt NĐ 168">
+          <b id="signMaxVal">50</b>
         </div>
       </div>
 
-      <!-- Nút Lưu nhanh Camera 1 chạm -->
-      <button type="button" class="cockpit-cam-btn" onclick="triggerInstantCameraSave()" title="Lưu nhanh Camera phạt nguội tại tọa độ hiện tại">
-        <span class="ccb-ico">📷+</span>
-        <span class="ccb-lbl">Ghim Cam</span>
+      <!-- 3. Cụm thông tin 2 dòng nhỏ gọn (Đổi xe 1 chạm + Quãng đường / Thời gian) -->
+      <div class="cap-info-block">
+        <button type="button" class="cms-quick-chip" id="peekVehZoneTag" onclick="cycleDailyQuickVehicle()" title="Chạm đổi nhanh loại xe">🛵 Xe máy · KDC</button>
+        <div class="cap-sub-telemetry" onclick="toggleBottomSheet()">
+          <span id="dailyDistVal">0.0 km</span>
+          <span>·</span>
+          <span id="dailyElapsedVal">00:00:00</span>
+        </div>
+      </div>
+
+      <!-- 4. Nút Ghim Camera 1 chạm -->
+      <button type="button" class="cap-cam-btn" onclick="triggerInstantCameraSave()" title="Ghim nhanh Camera phạt nguội">
+        <span>📷+</span>
+      </button>
+
+      <!-- 5. Nút mở ngăn điều khiển chi tiết -->
+      <button type="button" class="cap-menu-btn" id="sheetExpandHint" onclick="toggleBottomSheet()" title="Mở bảng điều khiển">
+        <span>▲</span>
       </button>
     </div>
 
-    <!-- Dải Telemetry 1 dòng dưới đồng hồ (Bấm chip xe để đổi nhanh 1 chạm!) -->
-    <div class="cockpit-meta-strip">
-      <button type="button" class="cms-quick-chip" id="peekVehZoneTag" onclick="cycleDailyQuickVehicle()" title="Chạm đổi nhanh loại xe">🛵 Xe máy · 🏙️ KDC</button>
-      <span class="cms-telemetry-pill">📍 <b id="dailyDistVal">0.0 km</b></span>
-      <span class="cms-telemetry-pill">⏱ <b id="dailyElapsedVal">00:00:00</b></span>
-      <button type="button" class="cms-expand-btn" id="sheetExpandHint" onclick="toggleBottomSheet()">▲ Mở rộng</button>
-    </div>
-
-    <!-- PHẦN MỞ RỘNG (HIỆN KHI VUỐT LÊN / BẤM MỞ RỘNG) -->
+    <!-- NGĂN MỞ RỘNG (CHỈ HIỆN KHI NGƯỜI DÙNG CHỦ ĐỘNG BẤM ▲) -->
     <div class="sheet-expanded-body" id="sheetExpandedBody">
       <div class="se-section">
         <div class="veh-selector-grid">
@@ -326,8 +304,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-  <script src="radar-engine.js?v=27"></script>
-  <script src="daily.js?v=27"></script>
+  <script src="radar-engine.js?v=28"></script>
+  <script src="daily.js?v=28"></script>
 </body>
 
 </html>

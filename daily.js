@@ -75,7 +75,7 @@ function toggleBottomSheet(forceState) {
   const sheet = document.getElementById('navBottomSheet');
   const hint = document.getElementById('sheetExpandHint');
   if (sheet) sheet.classList.toggle('is-expanded', bottomSheetExpanded);
-  if (hint) hint.textContent = bottomSheetExpanded ? '▼ Thu gọn' : '▲ Mở rộng';
+  if (hint) hint.innerHTML = bottomSheetExpanded ? '<span>▼</span>' : '<span>▲</span>';
 }
 
 function cycleMapCameraMode() {
@@ -246,6 +246,7 @@ async function selectSearchDestination(destLat, destLon, destName) {
   userFreePanning = false;
 
   document.getElementById('turnNavBanner').style.display = 'flex';
+  document.body.classList.add('is-nav-routing');
   setTextSafe('turnDistText', '⏳ Đang tính tuyến đường...');
   setTextSafe('turnInstructionText', `Hướng tới: ${destName}`);
 
@@ -422,6 +423,7 @@ function clearActiveNavigation() {
   navState.routeCoords = [];
   routeGeoJsonData = null;
   document.getElementById('turnNavBanner').style.display = 'none';
+  document.body.classList.remove('is-nav-routing');
   document.getElementById('destSearchResults').style.display = 'none';
   document.getElementById('destSearchInput').value = '';
   document.getElementById('clearDestBtn').style.display = 'none';
@@ -971,10 +973,10 @@ function renderRadarUI(st, cfg) {
   const signMaxVal = document.getElementById('signMaxVal');
   if (signMaxVal) { if (st.maxSpeed === 0 && st.roadType === 'motorway') {
     signMaxVal.textContent = 'CẤM';
-    signMaxVal.style.fontSize = '1.05rem';
+    signMaxVal.style.fontSize = '0.74rem';
   } else {
     signMaxVal.textContent = st.maxSpeed || '--';
-    signMaxVal.style.fontSize = '1.38rem';
+    signMaxVal.style.fontSize = '1.08rem';
   } }
 
   const signMinBox = document.getElementById('signMinBox');
