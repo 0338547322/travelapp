@@ -2185,3 +2185,103 @@ body[data-u-labels="off"] .tab-bar { height: 56px; }
   padding: 6px 9px;
   font-size: 0.72rem;
 }
+
+
+/* ==========================================================================
+   COMPACT 1-LINE EARLY RADAR PILL IN ACTIVE JOURNEY COCKPIT (ZERO MAP BLOAT)
+   ========================================================================== */
+.cockpit-radar-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 4px 6px 4px 10px;
+  margin-bottom: 8px;
+  border-radius: 13px;
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  transition: all 0.22s ease;
+}
+
+.cockpit-radar-pill.is-amber {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: #f59e0b;
+  box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.45);
+}
+
+.cockpit-radar-pill.is-danger {
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.92), rgba(220, 38, 38, 0.92));
+  border-color: #fca5a5;
+  color: #ffffff;
+  box-shadow: 0 6px 18px -4px rgba(220, 38, 38, 0.65);
+  animation: radarPillPulse 0.9s infinite alternate;
+}
+
+@keyframes radarPillPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.012); }
+}
+
+.crp-ico {
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.crp-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crp-veh-btn {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  width: 26px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.crp-sign {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #dc2626;
+  color: #0f172a;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.top-radar-chip {
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  border: 1px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.22);
+  color: inherit;
+  font: 800 0.7rem var(--font-mono);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.top-radar-chip.is-danger {
+  background: #dc2626;
+  border-color: #fca5a5;
+  color: #ffffff;
+}

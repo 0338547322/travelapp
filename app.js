@@ -1275,23 +1275,190 @@ function generateStepAIInsights(step, allSteps) {
   return insights;
 }
 
+let lastCockpitGpsPos = null;
+let lastCockpitGpsTime = 0;
+let smoothedCockpitSpeed = 0;
+
+function computeCockpitBearing(lat1, lon1, lat2, lon2) {
+  const toRad = d => d * Math.PI / 180;
+  const toDeg = r => r * 180 / Math.PI;
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+  const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+            Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function buildCockpitRadarBannerHtml() {
+  if (!window.RoadRadarEngine) return '';
+  const st = RoadRadarEngine.getState();
+  const cfg = RoadRadarEngine.getConfig();
+  const vp = RoadRadarEngine.getVehicleProfile();
+  const maxSpd = st.maxSpeed || 0;
+  const isOver = (maxSpd === 0 && st.roadType === 'motorway') || (maxSpd > 0 && liveSpeedNum > maxSpd);
+
+  let stateCls = 'is-safe';
+  let ico = '🛡️';
+  let mainText = `${st.roadName} · Tối đa ${maxSpd > 0 ? maxSpd + ' km/h' : '--'}`;
+  let badgeText = maxSpd > 0 ? `${maxSpd}` : 'OSM';
+
+  if (isOver) {
+    stateCls = 'is-danger';
+    ico = '🚨';
+    mainText = `Vượt tốc độ ${liveSpeedNum}/${maxSpd} km/h · ${st.roadName}`;
+    badgeText = `${maxSpd}`;
+  } else if (st.nearestCamera) {
+    stateCls = 'is-danger';
+    ico = st.nearestCamera.isUserPin ? '📌' : '📷';
+    mainText = `Camera cách ${st.nearestCamera.distMeters}m (Max ${st.nearestCamera.limit} km/h) · ${st.nearestCamera.name}`;
+    badgeText = `${st.nearestCamera.limit}`;
+  } else if (st.upcomingSpeedLimit) {
+    stateCls = 'is-amber';
+    ico = '⚠️';
+    mainText = `Sắp giảm còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m) · ${st.upcomingSpeedLimit.roadName}`;
+    badgeText = `${st.upcomingSpeedLimit.maxSpeed}`;
+  } else if (st.nearestHazard) {
+    stateCls = 'is-amber';
+    const hIco = { railway: '🚂', school: '🏫', curve: '↩️' };
+    ico = hIco[st.nearestHazard.kind] || '⚠️';
+    mainText = `${st.nearestHazard.title} (cách ${st.nearestHazard.distMeters}m)`;
+    badgeText = '!';
+  }
+
+  return `
+    <div id="cockpitRadarBar" class="cockpit-radar-pill ${stateCls}">
+      <span class="crp-ico" id="crpIcon">${ico}</span>
+      <span class="crp-text" id="crpText">${esc(mainText)}</span>
+      <button type="button" class="crp-veh-btn" onclick="cycleCockpitRadarVehicle()" title="Đổi loại xe tính giới hạn tốc độ (${esc(vp.name)})">${vp.icon}</button>
+      <span class="crp-sign" id="crpSign" title="Giới hạn tốc độ đoạn đường OSM">${badgeText}</span>
+    </div>
+  `;
+}
+
+function updateCockpitRadarDOM() {
+  if (!window.RoadRadarEngine) return;
+  const st = RoadRadarEngine.getState();
+  const maxSpd = st.maxSpeed || 0;
+  const isOver = (maxSpd === 0 && st.roadType === 'motorway') || (maxSpd > 0 && liveSpeedNum > maxSpd);
+
+  let stateCls = 'is-safe';
+  let ico = '🛡️';
+  let mainText = `${st.roadName} · Tối đa ${maxSpd > 0 ? maxSpd + ' km/h' : '--'}`;
+  let badgeText = maxSpd > 0 ? `${maxSpd}` : 'OSM';
+  let urgentShort = '';
+
+  if (isOver) {
+    stateCls = 'is-danger';
+    ico = '🚨';
+    mainText = `Vượt tốc độ ${liveSpeedNum}/${maxSpd} km/h · ${st.roadName}`;
+    badgeText = `${maxSpd}`;
+    urgentShort = `🚨 ${liveSpeedNum}/${maxSpd}`;
+  } else if (st.nearestCamera) {
+    stateCls = 'is-danger';
+    ico = st.nearestCamera.isUserPin ? '📌' : '📷';
+    mainText = `Camera cách ${st.nearestCamera.distMeters}m (Max ${st.nearestCamera.limit} km/h) · ${st.nearestCamera.name}`;
+    badgeText = `${st.nearestCamera.limit}`;
+    urgentShort = `📷 ${st.nearestCamera.distMeters}m`;
+  } else if (st.upcomingSpeedLimit) {
+    stateCls = 'is-amber';
+    ico = '⚠️';
+    mainText = `Sắp giảm còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m) · ${st.upcomingSpeedLimit.roadName}`;
+    badgeText = `${st.upcomingSpeedLimit.maxSpeed}`;
+    urgentShort = `⚠️ ${st.upcomingSpeedLimit.maxSpeed}km/h (${st.upcomingSpeedLimit.distMeters}m)`;
+  } else if (st.nearestHazard) {
+    stateCls = 'is-amber';
+    const hIco = { railway: '🚂', school: '🏫', curve: '↩️' };
+    ico = hIco[st.nearestHazard.kind] || '⚠️';
+    mainText = `${st.nearestHazard.title} (cách ${st.nearestHazard.distMeters}m)`;
+    badgeText = '!';
+    urgentShort = `${ico} ${st.nearestHazard.distMeters}m`;
+  }
+
+  const bar = document.getElementById('cockpitRadarBar');
+  if (bar) {
+    bar.classList.remove('is-safe', 'is-amber', 'is-danger');
+    bar.classList.add(stateCls);
+    const iEl = document.getElementById('crpIcon');
+    const tEl = document.getElementById('crpText');
+    const sEl = document.getElementById('crpSign');
+    if (iEl) iEl.textContent = ico;
+    if (tEl) tEl.textContent = mainText;
+    if (sEl) sEl.textContent = badgeText;
+  }
+
+  // Also show a tiny non-intrusive urgent badge on the top header if user is scrolled down on mobile
+  const topChip = document.getElementById('topRadarUrgentChip');
+  if (topChip) {
+    const hasActiveTrip = !!getTrip().steps.find(s => s.trangThai === 'đang đi');
+    if (hasActiveTrip && urgentShort) {
+      topChip.style.display = 'inline-flex';
+      topChip.textContent = urgentShort;
+      topChip.classList.toggle('is-danger', stateCls === 'is-danger');
+    } else {
+      topChip.style.display = 'none';
+    }
+  }
+}
+
+function cycleCockpitRadarVehicle() {
+  if (!window.RoadRadarEngine) return;
+  const order = ['moto', 'car', 'truck'];
+  const cur = RoadRadarEngine.getConfig().vehicle || 'moto';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  RoadRadarEngine.setConfig({ vehicle: next });
+  const vp = RoadRadarEngine.getVehicleProfile();
+  const st = RoadRadarEngine.getState();
+  showToast(`${vp.icon} ${vp.name} · Giới hạn OSM: ${st.maxSpeed || '--'} km/h`);
+  renderFocusTab();
+}
+
 function startLiveTelemetry() {
+  if (window.RoadRadarEngine) {
+    RoadRadarEngine.setConfig({ simActive: false });
+    RoadRadarEngine.subscribe(() => updateCockpitRadarDOM());
+  }
   if (!('geolocation' in navigator)) return;
   try {
     geoWatchId = navigator.geolocation.watchPosition(
       pos => {
-        currentCoords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        const now = Date.now();
+        const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
+        currentCoords = { lat, lon };
 
-        if (pos.coords && typeof pos.coords.speed === 'number' && pos.coords.speed >= 0) {
-          liveSpeedNum = Math.round(pos.coords.speed * 3.6);
-          liveSpeedKmh = liveSpeedNum + ' km/h';
-
-          if (userPrefs.ai.speedGuard && liveSpeedNum > 62) {
-            speakVietnamese(`Cảnh báo tốc độ! Bạn đang chạy ${liveSpeedNum} ki lô mét trên giờ, hãy giảm tốc độ an toàn.`, false);
+        let computedHeading = null;
+        if (lastCockpitGpsPos && lastCockpitGpsTime > 0) {
+          const dMeters = calcDistanceKm(lastCockpitGpsPos.lat, lastCockpitGpsPos.lon, lat, lon) * 1000;
+          const dtSec = (now - lastCockpitGpsTime) / 1000;
+          if (dMeters >= 3.5 && dMeters < 1500 && dtSec >= 0.6 && acc <= 65) {
+            const instKmh = (dMeters / dtSec) * 3.6;
+            if (instKmh <= 180) {
+              smoothedCockpitSpeed = smoothedCockpitSpeed > 0
+                ? (smoothedCockpitSpeed * 0.45 + instKmh * 0.55)
+                : instKmh;
+            }
+            computedHeading = computeCockpitBearing(lastCockpitGpsPos.lat, lastCockpitGpsPos.lon, lat, lon);
+          } else if (dtSec > 4.5 && dMeters < 2.5) {
+            smoothedCockpitSpeed = 0;
           }
-        } else {
-          liveSpeedKmh = '0 km/h';
         }
+
+        if (pos.coords && typeof pos.coords.speed === 'number' && !isNaN(pos.coords.speed) && pos.coords.speed > 0.25) {
+          liveSpeedNum = Math.round(pos.coords.speed * 3.6);
+          smoothedCockpitSpeed = liveSpeedNum;
+        } else {
+          liveSpeedNum = Math.round(smoothedCockpitSpeed);
+        }
+        liveSpeedKmh = liveSpeedNum + ' km/h';
+
+        const heading = (typeof pos.coords.heading === 'number' && !isNaN(pos.coords.heading) && pos.coords.heading >= 0)
+          ? pos.coords.heading
+          : computedHeading;
+
+        lastCockpitGpsPos = { lat, lon };
+        lastCockpitGpsTime = now;
+
         const spEl = document.getElementById('hudSpeedVal');
         if (spEl) spEl.textContent = liveSpeedKmh;
         const arcEl = document.getElementById('hudSpeedArc');
@@ -1305,21 +1472,26 @@ function startLiveTelemetry() {
           needleEl.style.transform = `rotate(${deg}deg)`;
         }
 
-        if (!lastWeatherCheckCoords || calcDistanceKm(lastWeatherCheckCoords.lat, lastWeatherCheckCoords.lon, currentCoords.lat, currentCoords.lon) > 3) {
-          if (window.RoadRadarEngine) {
+        // Continuous real-time OpenStreetMap Radar & Camera scan when a leg is active
+        const hasActiveLeg = !!getTrip().steps.find(s => s.trangThai === 'đang đi');
+        if (hasActiveLeg && window.RoadRadarEngine) {
           RoadRadarEngine.onGpsUpdate({
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
+            lat,
+            lon,
             speedKmh: liveSpeedNum,
-            heading: pos.coords.heading
-          }, speakVietnamese);
+            heading
+          }, speakVietnamese).then(() => updateCockpitRadarDOM());
+        } else if (userPrefs.ai.speedGuard && liveSpeedNum > 62) {
+          speakVietnamese(`Cảnh báo tốc độ! Bạn đang chạy ${liveSpeedNum} ki lô mét trên giờ, hãy giảm tốc độ an toàn.`, false);
         }
-        lastWeatherCheckCoords = { ...currentCoords };
+
+        if (!lastWeatherCheckCoords || calcDistanceKm(lastWeatherCheckCoords.lat, lastWeatherCheckCoords.lon, currentCoords.lat, currentCoords.lon) > 3) {
+          lastWeatherCheckCoords = { ...currentCoords };
           fetchLocalWeather(currentCoords.lat, currentCoords.lon);
         }
       },
       () => { localWeather.label = 'Chưa bật GPS'; },
-      { enableHighAccuracy: true, maximumAge: 3000 }
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
     );
   } catch (e) { }
 }
@@ -1865,6 +2037,9 @@ function renderFocusTab() {
               </div>
             </div>
           </div>
+
+          <!-- HÀNG 2.5: RADAR CẢNH BÁO SỚM OSM 1 DÒNG SIÊU GỌN (KHÔNG BẢN ĐỒ) -->
+          ${buildCockpitRadarBannerHtml()}
 
           <!-- HÀNG 3: ĐỒNG HỒ TỐC ĐỘ / THỜI GIAN -->
           <div class="gauges">
