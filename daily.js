@@ -9,6 +9,9 @@ let dailyDistanceKm = 0;
 let dailyMaxSpeed = 0;
 let dailyCurrentSpeed = 0;
 let lastTrackPos = null;
+let lastGpsFixTime = 0;
+let smoothedFallbackSpeed = 0;
+let dailyGeoWatchId = null;
 let dailyWakeLock = null;
 let toastTimer = null;
 let selectedPinType = 'camera';
@@ -935,16 +938,18 @@ function renderRadarUI(st, cfg) {
     signMinBox.style.display = 'none';
   } }
 
-  const cluster = document.getElementById('speedClusterBox');
-  if (cluster) { cluster.classList.remove('state-warn', 'state-danger');
   const isOverSpeed = (st.maxSpeed === 0 && st.roadType === 'motorway') || (st.maxSpeed > 0 && dailyCurrentSpeed > (st.maxSpeed || 999));
-  if (isOverSpeed) {
-    cluster.classList.add('state-danger');
-  } else if (st.maxSpeed > 0 && dailyCurrentSpeed >= st.maxSpeed - vp.warnBufferKmh && dailyCurrentSpeed > 20) {
-    cluster.classList.add('state-warn');
-  } else if (st.minSpeed > 0 && dailyCurrentSpeed > 10 && dailyCurrentSpeed < st.minSpeed) {
-    cluster.classList.add('state-warn');
-  } }
+  const cluster = document.getElementById('speedClusterBox');
+  if (cluster) {
+    cluster.classList.remove('state-warn', 'state-danger');
+    if (isOverSpeed) {
+      cluster.classList.add('state-danger');
+    } else if (st.maxSpeed > 0 && dailyCurrentSpeed >= st.maxSpeed - vp.warnBufferKmh && dailyCurrentSpeed > 20) {
+      cluster.classList.add('state-warn');
+    } else if (st.minSpeed > 0 && dailyCurrentSpeed > 10 && dailyCurrentSpeed < st.minSpeed) {
+      cluster.classList.add('state-warn');
+    }
+  }
 
   // Expanded Sheet 3-card status
   const camCard = document.getElementById('cameraAlertCard');
@@ -982,48 +987,41 @@ function renderRadarUI(st, cfg) {
 
   // Top Floating Dynamic Alert Card (Progressive Disclosure in Forward Line of Sight)
   const hda = document.getElementById('dynamicAlertCard');
-  const hdaIco = document.getElementById('hdaIcon');
-  const hdaTitle = document.getElementById('hdaTitle');
-  const hdaSub = document.getElementById('hdaSub');
   const hdaBadge = document.getElementById('hdaBadge');
 
   if (hda) {
     hda.classList.remove('is-safe', 'is-amber', 'is-danger');
     if (isOverSpeed) {
       hda.classList.add('is-danger');
-      hdaIco.textContent = '🚨';
-      hdaTitle.textContent = `VƯỢT TỐC ĐỘ! ${dailyCurrentSpeed} / ${st.maxSpeed} KM/H`;
-      hdaSub.textContent = `Giảm ga ngay · ${st.roadName}`;
-      hdaBadge.style.display = 'grid';
-      hdaBadge.textContent = st.maxSpeed || '!';
+      setTextSafe('hdaIcon', '🚨');
+      setTextSafe('hdaTitle', `VƯỢT TỐC ĐỘ! ${dailyCurrentSpeed} / ${st.maxSpeed} KM/H`);
+      setTextSafe('hdaSub', `Giảm ga ngay · ${st.roadName}`);
+      if (hdaBadge) { hdaBadge.style.display = 'grid'; hdaBadge.textContent = st.maxSpeed || '!'; }
     } else if (st.nearestCamera) {
       hda.classList.add('is-danger');
-      hdaIco.textContent = st.nearestCamera.isUserPin ? '📌' : '📷';
-      hdaTitle.textContent = `CAMERA PHẠT NGUỘI CÁCH ${st.nearestCamera.distMeters}M`;
-      hdaSub.textContent = st.nearestCamera.name;
-      hdaBadge.style.display = 'grid';
-      hdaBadge.textContent = st.nearestCamera.limit;
+      setTextSafe('hdaIcon', st.nearestCamera.isUserPin ? '📌' : '📷');
+      setTextSafe('hdaTitle', `CAMERA PHẠT NGUỘI CÁCH ${st.nearestCamera.distMeters}M`);
+      setTextSafe('hdaSub', st.nearestCamera.name);
+      if (hdaBadge) { hdaBadge.style.display = 'grid'; hdaBadge.textContent = st.nearestCamera.limit; }
     } else if (st.upcomingSpeedLimit) {
       hda.classList.add('is-amber');
-      hdaIco.textContent = '⚠️';
-      hdaTitle.textContent = `GIẢM TỐC CÒN ${st.upcomingSpeedLimit.maxSpeed} KM/H (${st.upcomingSpeedLimit.distMeters}M)`;
-      hdaSub.textContent = st.upcomingSpeedLimit.roadName;
-      hdaBadge.style.display = 'grid';
-      hdaBadge.textContent = st.upcomingSpeedLimit.maxSpeed;
+      setTextSafe('hdaIcon', '⚠️');
+      setTextSafe('hdaTitle', `GIẢM TỐC CÒN ${st.upcomingSpeedLimit.maxSpeed} KM/H (${st.upcomingSpeedLimit.distMeters}M)`);
+      setTextSafe('hdaSub', st.upcomingSpeedLimit.roadName);
+      if (hdaBadge) { hdaBadge.style.display = 'grid'; hdaBadge.textContent = st.upcomingSpeedLimit.maxSpeed; }
     } else if (st.nearestHazard) {
       hda.classList.add('is-amber');
       const hIco = { railway: '🚂', school: '🏫', curve: '↩️' };
-      hdaIco.textContent = hIco[st.nearestHazard.kind] || '⚠️';
-      hdaTitle.textContent = `CHÚ Ý PHÍA TRƯỚC ${st.nearestHazard.distMeters}M`;
-      hdaSub.textContent = st.nearestHazard.title;
-      hdaBadge.style.display = 'grid';
-      hdaBadge.textContent = '!';
+      setTextSafe('hdaIcon', hIco[st.nearestHazard.kind] || '⚠️');
+      setTextSafe('hdaTitle', `CHÚ Ý PHÍA TRƯỚC ${st.nearestHazard.distMeters}M`);
+      setTextSafe('hdaSub', st.nearestHazard.title);
+      if (hdaBadge) { hdaBadge.style.display = 'grid'; hdaBadge.textContent = '!'; }
     } else {
       hda.classList.add('is-safe');
-      hdaIco.textContent = '🛡️';
-      hdaTitle.textContent = `An toàn · Không camera trong ${cfg.alertDistMeters}m`;
-      hdaSub.textContent = `🛣️ ${st.roadName} · ${st.roadStructureLabel}`;
-      hdaBadge.style.display = 'none';
+      setTextSafe('hdaIcon', '🛡️');
+      setTextSafe('hdaTitle', `An toàn · Không camera trong ${cfg.alertDistMeters}m`);
+      setTextSafe('hdaSub', `🛣️ ${st.roadName} · ${st.roadStructureLabel}`);
+      if (hdaBadge) { hdaBadge.style.display = 'none'; }
     }
   }
 }
@@ -1036,67 +1034,117 @@ function updateDailyTimerUI() {
   setTextSafe('dailyElapsedVal', `${h}:${m}:${s}`);
 }
 
+function computeBearingDeg(lat1, lon1, lat2, lon2) {
+  const toRad = d => d * Math.PI / 180;
+  const toDeg = r => r * 180 / Math.PI;
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+  const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+            Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+function handleRealGpsPosition(pos) {
+  if (RoadRadarEngine.getConfig().simActive) return;
+  const lat = pos.coords.latitude;
+  const lon = pos.coords.longitude;
+  const now = Date.now();
+  const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
+
+  // 1. Distance & Haversine fallback velocity (for mobile Safari/WebView/Android when coords.speed is null)
+  let dMeters = 0;
+  let computedHeading = null;
+  if (lastTrackPos && lastGpsFixTime > 0) {
+    dMeters = calcDistMetersSimple(lastTrackPos.lat, lastTrackPos.lon, lat, lon);
+    const dtSec = (now - lastGpsFixTime) / 1000;
+    // Filter out GPS jitter when stationary (require >= 3.5m movement and reasonable accuracy)
+    if (dMeters >= 3.5 && dMeters < 1500 && dtSec >= 0.6 && acc <= 65) {
+      dailyDistanceKm += dMeters / 1000;
+      const rawInstKmh = (dMeters / dtSec) * 3.6;
+      if (rawInstKmh <= 180) {
+        smoothedFallbackSpeed = smoothedFallbackSpeed > 0
+          ? (smoothedFallbackSpeed * 0.45 + rawInstKmh * 0.55)
+          : rawInstKmh;
+      }
+      computedHeading = computeBearingDeg(lastTrackPos.lat, lastTrackPos.lon, lat, lon);
+    } else if (dtSec > 4.5 && dMeters < 2.5) {
+      smoothedFallbackSpeed = 0;
+    }
+  }
+
+  // Prefer hardware Doppler speed if valid (> 0), otherwise use Haversine displacement speed
+  let speedKmh = 0;
+  if (typeof pos.coords.speed === 'number' && !isNaN(pos.coords.speed) && pos.coords.speed > 0.25) {
+    speedKmh = Math.round(pos.coords.speed * 3.6);
+    smoothedFallbackSpeed = speedKmh;
+  } else {
+    speedKmh = Math.round(smoothedFallbackSpeed);
+  }
+
+  const heading = (typeof pos.coords.heading === 'number' && !isNaN(pos.coords.heading) && pos.coords.heading >= 0)
+    ? pos.coords.heading
+    : computedHeading;
+
+  lastTrackPos = { lat, lon };
+  lastGpsFixTime = now;
+
+  dailyCurrentSpeed = speedKmh;
+  if (speedKmh > dailyMaxSpeed) dailyMaxSpeed = speedKmh;
+
+  setTextSafe('dailySpeedNum', speedKmh);
+  setTextSafe('dailyDistVal', dailyDistanceKm.toFixed(1) + ' km');
+  setTextSafe('dailyMaxReachedVal', dailyMaxSpeed + ' km/h');
+
+  currentVehicleLngLat = [lon, lat];
+  if (typeof heading === 'number' && !isNaN(heading)) {
+    currentVehicleHeading = heading;
+  }
+  syncMapCameraToVehicle(false);
+
+  if (navState.active) {
+    updateTurnByTurnProgress(lat, lon, false);
+  }
+
+  RoadRadarEngine.onGpsUpdate({ lat, lon, speedKmh, heading }, speakDailyVi).then(() => {
+    if (!dailyStartRoadName) {
+      const rn = RoadRadarEngine.getState().roadName;
+      if (rn && !rn.includes('Đang')) dailyStartRoadName = rn;
+    }
+    refreshMiniMapMarkers();
+  });
+}
+
 function startDailyGps() {
   if (!('geolocation' in navigator)) {
     setTextSafe('hdaSub', '⚠️ Thiết bị không hỗ trợ GPS');
     return;
   }
-  navigator.geolocation.watchPosition(
-    pos => {
-      if (RoadRadarEngine.getConfig().simActive) return;
-      const lat = pos.coords.latitude;
-      const lon = pos.coords.longitude;
-      const speedKmh = (typeof pos.coords.speed === 'number' && pos.coords.speed >= 0)
-        ? Math.round(pos.coords.speed * 3.6)
-        : 0;
-      const heading = pos.coords.heading;
-
-      dailyCurrentSpeed = speedKmh;
-      if (speedKmh > dailyMaxSpeed) dailyMaxSpeed = speedKmh;
-
-      if (lastTrackPos) {
-        const R = 6371;
-        const dLat = (lat - lastTrackPos.lat) * Math.PI / 180;
-        const dLon = (lon - lastTrackPos.lon) * Math.PI / 180;
-        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lastTrackPos.lat * Math.PI / 180) * Math.cos(lat * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-        const dKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        if (dKm > 0.005 && dKm < 2) dailyDistanceKm += dKm;
-      }
-      lastTrackPos = { lat, lon };
-
-      setTextSafe('dailySpeedNum', speedKmh);
-      setTextSafe('dailyDistVal', dailyDistanceKm.toFixed(1) + ' km');
-      setTextSafe('dailyMaxReachedVal', dailyMaxSpeed + ' km/h');
-
-      currentVehicleLngLat = [lon, lat];
-      if (typeof heading === 'number' && !isNaN(heading)) {
-        currentVehicleHeading = heading;
-      }
-      syncMapCameraToVehicle(false);
-
-      if (navState.active) {
-        updateTurnByTurnProgress(lat, lon, false);
-      }
-
-      RoadRadarEngine.onGpsUpdate({ lat, lon, speedKmh, heading }, speakDailyVi).then(() => {
-        if (!dailyStartRoadName) {
-          const rn = RoadRadarEngine.getState().roadName;
-          if (rn && !rn.includes('Đang')) dailyStartRoadName = rn;
-        }
-        refreshMiniMapMarkers();
-      });
+  if (dailyGeoWatchId !== null) {
+    try { navigator.geolocation.clearWatch(dailyGeoWatchId); } catch (e) {}
+  }
+  // Immediate initial position fix + continuous high-accuracy stream (matching index.html)
+  navigator.geolocation.getCurrentPosition(
+    handleRealGpsPosition,
+    () => {},
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+  );
+  dailyGeoWatchId = navigator.geolocation.watchPosition(
+    handleRealGpsPosition,
+    err => {
+      const msg = err && err.code === 1
+        ? '⚠️ Bạn đã từ chối quyền Vị trí (GPS) — Hãy bật lại trong cài đặt trình duyệt'
+        : '🛰️ Đang dò tín hiệu vệ tinh GPS ngoài trời...';
+      setTextSafe('hdaSub', msg);
     },
-    () => {
-      setTextSafe('hdaSub', '⚠️ Vui lòng bật quyền Vị trí (GPS) để đo tốc độ');
-    },
-    { enableHighAccuracy: true, maximumAge: 2000 }
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
   );
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  RoadRadarEngine.setConfig({ simActive: false });
   const cfg = RoadRadarEngine.getConfig();
-  document.getElementById('autoZoneChk').checked = cfg.autoZone !== false;
-  document.getElementById('camDistSelect').value = String(cfg.alertDistMeters || 450);
+  const _az = document.getElementById('autoZoneChk'); if (_az) _az.checked = cfg.autoZone !== false;
+  const _cd = document.getElementById('camDistSelect'); if (_cd) _cd.value = String(cfg.alertDistMeters || 450);
 
   applyDailyThemeAndHud();
   initDailyMiniMap();
