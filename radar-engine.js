@@ -105,7 +105,7 @@ const DECREE_168_FINES = {
   ]
 };
 
-const RoadRadarEngine = (() => {
+window.RoadRadarEngine = (() => {
   const STORAGE_CFG_KEY = 'phuotnav_osm_radar_cfg_v4';
   const STORAGE_CUSTOM_PINS_KEY = 'phuotnav_custom_road_pins_v1';
   const STORAGE_TRIP_HISTORY_KEY = 'phuotnav_daily_trip_history_v1';
@@ -550,10 +550,14 @@ const RoadRadarEngine = (() => {
     let data = null;
     for (const ep of OVERPASS_ENDPOINTS) {
       try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 8000);
         const res = await fetch(ep, {
           method: 'POST',
-          body: 'data=' + encodeURIComponent(query)
+          body: 'data=' + encodeURIComponent(query),
+          signal: ctrl.signal
         });
+        clearTimeout(tid);
         if (res.ok) {
           data = await res.json();
           if (data && Array.isArray(data.elements)) break;
@@ -915,3 +919,4 @@ const RoadRadarEngine = (() => {
     recomputeLimitsFromTags
   };
 })();
+const RoadRadarEngine = window.RoadRadarEngine;

@@ -745,7 +745,14 @@ function startJourneyFlow() {
       <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">🕒 Dự kiến khởi hành: <b>${esc(T(next.timeDi) || 'Ngay bây giờ')}</b></div>
     </div>
   `;
-  document.getElementById('promptSheet').setAttribute('data-step-id', next.id);
+  const pSheet = document.getElementById('promptSheet');
+  if (pSheet) {
+    const h3 = pSheet.querySelector('.sheet-header h3');
+    if (h3) h3.textContent = '🚀 Xác nhận chặng tiếp theo';
+    const fRow = pSheet.querySelector('.row-2.thumb-row');
+    if (fRow) fRow.style.display = '';
+    pSheet.setAttribute('data-step-id', next.id);
+  }
   openSheet('promptSheet');
 }
 
@@ -893,8 +900,21 @@ function initApp() {
   initIconClickAnimations();
   renderSosContacts();
   renderAll();
+  if (window.RoadRadarEngine) {
+    RoadRadarEngine.subscribe(() => {
+      if (currentTab === 'now') updateCockpitRadarWidget();
+    });
+  }
   startLiveTelemetry();
-  fetchDestWeather(11.9404, 108.4583, 'Đà Lạt');
+  const initTrip = getTrip();
+  const initStep = initTrip && initTrip.steps
+    ? (initTrip.steps.find(s => s.trangThai === 'đang đi') || initTrip.steps.find(s => s.trangThai === 'chưa đi') || initTrip.steps[0])
+    : null;
+  if (initStep) {
+    syncDestinationWeatherForStep(initStep);
+  } else {
+    fetchDestWeather(11.9404, 108.4583, 'Đà Lạt');
+  }
 
   setInterval(() => {
     if (document.hidden) return;
@@ -1014,24 +1034,124 @@ async function fetchDestWeather(lat, lon, placeName) {
   } catch (e) { }
 }
 
-function syncDestinationWeatherForStep(step) {
-  if (!step) return;
-  const fullTxt = `${step.diemDen} ${step.diaChi}`.toLowerCase();
-  if (fullTxt.includes('đà lạt') || fullTxt.includes('xuân trường') || fullTxt.includes('cầu đất') || fullTxt.includes('lâm viên')) {
-    fetchDestWeather(11.9404, 108.4583, 'Đà Lạt');
-  } else if (fullTxt.includes('bảo lộc') || fullTxt.includes('bảo lâm')) {
-    fetchDestWeather(11.5480, 107.8077, 'Bảo Lộc');
-  } else if (fullTxt.includes('đạ tẻh')) {
-    fetchDestWeather(11.5645, 107.5262, 'Đạ Tẻh');
-  } else if (fullTxt.includes('la ngà') || fullTxt.includes('đồng nai')) {
-    fetchDestWeather(11.1636, 107.2564, 'Đồng Nai');
-  } else if (fullTxt.includes('ninh sơn') || fullTxt.includes('ninh thuận') || fullTxt.includes('cà ná') || fullTxt.includes('phước dinh')) {
-    fetchDestWeather(11.5643, 108.9886, 'Ninh Thuận');
-  } else if (fullTxt.includes('mũi né') || fullTxt.includes('bàu trắng') || fullTxt.includes('hòa thắng') || fullTxt.includes('hàm kiệm')) {
-    fetchDestWeather(10.9332, 108.2872, 'Mũi Né - Phan Thiết');
-  } else if (fullTxt.includes('hồ chí minh') || fullTxt.includes('tân đông hiệp')) {
-    fetchDestWeather(10.8967, 106.7568, 'TP.HCM / Dĩ An');
+const DEST_GEO_CACHE_KEY = 'phuotnav_dest_geo_cache_v1';
+let lastSyncedStepSignature = '';
+
+function extractCoordsFromStep(step) {
+  if (!step) return null;
+  if (typeof step.lat === 'number' && typeof step.lon === 'number') {
+    return { lat: step.lat, lon: step.lon };
   }
+  const link = (step.mapLink || '').trim();
+  if (link) {
+    const mAt = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (mAt) return { lat: parseFloat(mAt[1]), lon: parseFloat(mAt[2]) };
+    const mQ = link.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (mQ) return { lat: parseFloat(mQ[1]), lon: parseFloat(mQ[2]) };
+  }
+  return null;
+}
+
+async function syncDestinationWeatherForStep(step) {
+  if (!step) return;
+  const sig = `${step.id || ''}|${step.diemDen || ''}|${step.diaChi || ''}`;
+  lastSyncedStepSignature = sig;
+
+  const shortPlace = (step.diemDen || 'Điểm đến').trim();
+  destWeather.place = shortPlace;
+
+  // 1. Direct coordinates from step or mapLink
+  const direct = extractCoordsFromStep(step);
+  if (direct) {
+    fetchDestWeather(direct.lat, direct.lon, shortPlace);
+    return;
+  }
+
+  // 2. Fast keyword match for common Vietnam stops (always preserving step.diemDen label)
+  const fullTxt = `${step.diemDen || ''} ${step.diaChi || ''}`.toLowerCase();
+  if (fullTxt.includes('đà lạt') || fullTxt.includes('xuân trường') || fullTxt.includes('cầu đất') || fullTxt.includes('lâm viên')) {
+    fetchDestWeather(11.9404, 108.4583, shortPlace);
+    return;
+  } else if (fullTxt.includes('bảo lộc') || fullTxt.includes('bảo lâm')) {
+    fetchDestWeather(11.5480, 107.8077, shortPlace);
+    return;
+  } else if (fullTxt.includes('đạ tẻh')) {
+    fetchDestWeather(11.5645, 107.5262, shortPlace);
+    return;
+  } else if (fullTxt.includes('la ngà') || fullTxt.includes('đồng nai')) {
+    fetchDestWeather(11.1636, 107.2564, shortPlace);
+    return;
+  } else if (fullTxt.includes('ninh sơn') || fullTxt.includes('ninh thuận') || fullTxt.includes('cà ná') || fullTxt.includes('phước dinh')) {
+    fetchDestWeather(11.5643, 108.9886, shortPlace);
+    return;
+  } else if (fullTxt.includes('mũi né') || fullTxt.includes('bàu trắng') || fullTxt.includes('hòa thắng') || fullTxt.includes('hàm kiệm')) {
+    fetchDestWeather(10.9332, 108.2872, shortPlace);
+    return;
+  } else if (fullTxt.includes('hồ chí minh') || fullTxt.includes('tân đông hiệp') || fullTxt.includes('dĩ an')) {
+    fetchDestWeather(10.8967, 106.7568, shortPlace);
+    return;
+  } else if (fullTxt.includes('tiền giang') || fullTxt.includes('mỹ tho') || fullTxt.includes('tân hương') || fullTxt.includes('châu thành') || fullTxt.includes('đồng tháp')) {
+    fetchDestWeather(10.4608, 106.3507, shortPlace);
+    return;
+  } else if (fullTxt.includes('cần thơ')) {
+    fetchDestWeather(10.0452, 105.7469, shortPlace);
+    return;
+  } else if (fullTxt.includes('vũng tàu') || fullTxt.includes('bà rịa')) {
+    fetchDestWeather(10.3460, 107.0843, shortPlace);
+    return;
+  } else if (fullTxt.includes('nha trang') || fullTxt.includes('khánh hòa')) {
+    fetchDestWeather(12.2388, 109.1967, shortPlace);
+    return;
+  }
+
+  // 3. Cached or live OpenStreetMap Geocoding (Photon -> Nominatim) with 7s timeout
+  const query = `${step.diemDen || ''} ${step.diaChi || ''}`.trim();
+  if (!query) return;
+
+  let cache = {};
+  try { cache = JSON.parse(localStorage.getItem(DEST_GEO_CACHE_KEY) || '{}'); } catch (e) {}
+  if (cache[query]) {
+    fetchDestWeather(cache[query].lat, cache[query].lon, shortPlace);
+    return;
+  }
+
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 7000);
+    const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1`, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.features && data.features.length > 0) {
+        const [lon, lat] = data.features[0].geometry.coordinates;
+        cache[query] = { lat, lon };
+        try { localStorage.setItem(DEST_GEO_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+        if (lastSyncedStepSignature === sig) {
+          fetchDestWeather(lat, lon, shortPlace);
+        }
+        return;
+      }
+    }
+  } catch (e) {}
+
+  try {
+    const ctrl2 = new AbortController();
+    const tid2 = setTimeout(() => ctrl2.abort(), 7000);
+    const res2 = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&limit=1&q=${encodeURIComponent(query)}`, { signal: ctrl2.signal });
+    clearTimeout(tid2);
+    if (res2.ok) {
+      const arr = await res2.json();
+      if (arr && arr.length > 0) {
+        const lat = parseFloat(arr[0].lat);
+        const lon = parseFloat(arr[0].lon);
+        cache[query] = { lat, lon };
+        try { localStorage.setItem(DEST_GEO_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+        if (lastSyncedStepSignature === sig) {
+          fetchDestWeather(lat, lon, shortPlace);
+        }
+      }
+    }
+  } catch (e) {}
 }
 
 function buildWeatherTransitionAlert() {
@@ -1275,221 +1395,94 @@ function generateStepAIInsights(step, allSteps) {
   return insights;
 }
 
-let lastCockpitGpsPos = null;
-let lastCockpitGpsTime = 0;
-let smoothedCockpitSpeed = 0;
+let lastAppGpsPos = null;
+let lastAppGpsTime = 0;
+let appSmoothedFallbackSpeed = 0;
 
-function computeCockpitBearing(lat1, lon1, lat2, lon2) {
-  const toRad = d => d * Math.PI / 180;
-  const toDeg = r => r * 180 / Math.PI;
-  const dLon = toRad(lon2 - lon1);
-  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
-  const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
-            Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
-  return (toDeg(Math.atan2(y, x)) + 360) % 360;
-}
+function handleAppGpsPosition(pos) {
+  const lat = pos.coords.latitude;
+  const lon = pos.coords.longitude;
+  const now = Date.now();
+  const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
 
-function buildCockpitRadarBannerHtml() {
-  if (!window.RoadRadarEngine) return '';
-  const st = RoadRadarEngine.getState();
-  const cfg = RoadRadarEngine.getConfig();
-  const vp = RoadRadarEngine.getVehicleProfile();
-  const maxSpd = st.maxSpeed || 0;
-  const isOver = (maxSpd === 0 && st.roadType === 'motorway') || (maxSpd > 0 && liveSpeedNum > maxSpd);
-
-  let stateCls = 'is-safe';
-  let ico = '🛡️';
-  let mainText = `${st.roadName} · Tối đa ${maxSpd > 0 ? maxSpd + ' km/h' : '--'}`;
-  let badgeText = maxSpd > 0 ? `${maxSpd}` : 'OSM';
-
-  if (isOver) {
-    stateCls = 'is-danger';
-    ico = '🚨';
-    mainText = `Vượt tốc độ ${liveSpeedNum}/${maxSpd} km/h · ${st.roadName}`;
-    badgeText = `${maxSpd}`;
-  } else if (st.nearestCamera) {
-    stateCls = 'is-danger';
-    ico = st.nearestCamera.isUserPin ? '📌' : '📷';
-    mainText = `Camera cách ${st.nearestCamera.distMeters}m (Max ${st.nearestCamera.limit} km/h) · ${st.nearestCamera.name}`;
-    badgeText = `${st.nearestCamera.limit}`;
-  } else if (st.upcomingSpeedLimit) {
-    stateCls = 'is-amber';
-    ico = '⚠️';
-    mainText = `Sắp giảm còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m) · ${st.upcomingSpeedLimit.roadName}`;
-    badgeText = `${st.upcomingSpeedLimit.maxSpeed}`;
-  } else if (st.nearestHazard) {
-    stateCls = 'is-amber';
-    const hIco = { railway: '🚂', school: '🏫', curve: '↩️' };
-    ico = hIco[st.nearestHazard.kind] || '⚠️';
-    mainText = `${st.nearestHazard.title} (cách ${st.nearestHazard.distMeters}m)`;
-    badgeText = '!';
-  }
-
-  return `
-    <div id="cockpitRadarBar" class="cockpit-radar-pill ${stateCls}">
-      <span class="crp-ico" id="crpIcon">${ico}</span>
-      <span class="crp-text" id="crpText">${esc(mainText)}</span>
-      <button type="button" class="crp-veh-btn" onclick="cycleCockpitRadarVehicle()" title="Đổi loại xe tính giới hạn tốc độ (${esc(vp.name)})">${vp.icon}</button>
-      <span class="crp-sign" id="crpSign" title="Giới hạn tốc độ đoạn đường OSM">${badgeText}</span>
-    </div>
-  `;
-}
-
-function updateCockpitRadarDOM() {
-  if (!window.RoadRadarEngine) return;
-  const st = RoadRadarEngine.getState();
-  const maxSpd = st.maxSpeed || 0;
-  const isOver = (maxSpd === 0 && st.roadType === 'motorway') || (maxSpd > 0 && liveSpeedNum > maxSpd);
-
-  let stateCls = 'is-safe';
-  let ico = '🛡️';
-  let mainText = `${st.roadName} · Tối đa ${maxSpd > 0 ? maxSpd + ' km/h' : '--'}`;
-  let badgeText = maxSpd > 0 ? `${maxSpd}` : 'OSM';
-  let urgentShort = '';
-
-  if (isOver) {
-    stateCls = 'is-danger';
-    ico = '🚨';
-    mainText = `Vượt tốc độ ${liveSpeedNum}/${maxSpd} km/h · ${st.roadName}`;
-    badgeText = `${maxSpd}`;
-    urgentShort = `🚨 ${liveSpeedNum}/${maxSpd}`;
-  } else if (st.nearestCamera) {
-    stateCls = 'is-danger';
-    ico = st.nearestCamera.isUserPin ? '📌' : '📷';
-    mainText = `Camera cách ${st.nearestCamera.distMeters}m (Max ${st.nearestCamera.limit} km/h) · ${st.nearestCamera.name}`;
-    badgeText = `${st.nearestCamera.limit}`;
-    urgentShort = `📷 ${st.nearestCamera.distMeters}m`;
-  } else if (st.upcomingSpeedLimit) {
-    stateCls = 'is-amber';
-    ico = '⚠️';
-    mainText = `Sắp giảm còn ${st.upcomingSpeedLimit.maxSpeed} km/h (${st.upcomingSpeedLimit.distMeters}m) · ${st.upcomingSpeedLimit.roadName}`;
-    badgeText = `${st.upcomingSpeedLimit.maxSpeed}`;
-    urgentShort = `⚠️ ${st.upcomingSpeedLimit.maxSpeed}km/h (${st.upcomingSpeedLimit.distMeters}m)`;
-  } else if (st.nearestHazard) {
-    stateCls = 'is-amber';
-    const hIco = { railway: '🚂', school: '🏫', curve: '↩️' };
-    ico = hIco[st.nearestHazard.kind] || '⚠️';
-    mainText = `${st.nearestHazard.title} (cách ${st.nearestHazard.distMeters}m)`;
-    badgeText = '!';
-    urgentShort = `${ico} ${st.nearestHazard.distMeters}m`;
-  }
-
-  const bar = document.getElementById('cockpitRadarBar');
-  if (bar) {
-    bar.classList.remove('is-safe', 'is-amber', 'is-danger');
-    bar.classList.add(stateCls);
-    const iEl = document.getElementById('crpIcon');
-    const tEl = document.getElementById('crpText');
-    const sEl = document.getElementById('crpSign');
-    if (iEl) iEl.textContent = ico;
-    if (tEl) tEl.textContent = mainText;
-    if (sEl) sEl.textContent = badgeText;
-  }
-
-  // Also show a tiny non-intrusive urgent badge on the top header if user is scrolled down on mobile
-  const topChip = document.getElementById('topRadarUrgentChip');
-  if (topChip) {
-    const hasActiveTrip = !!getTrip().steps.find(s => s.trangThai === 'đang đi');
-    if (hasActiveTrip && urgentShort) {
-      topChip.style.display = 'inline-flex';
-      topChip.textContent = urgentShort;
-      topChip.classList.toggle('is-danger', stateCls === 'is-danger');
-    } else {
-      topChip.style.display = 'none';
+  let dKm = 0;
+  if (lastAppGpsPos && lastAppGpsTime > 0) {
+    dKm = calcDistanceKm(lastAppGpsPos.lat, lastAppGpsPos.lon, lat, lon);
+    const dMeters = dKm * 1000;
+    const dtSec = (now - lastAppGpsTime) / 1000;
+    if (dMeters >= 3.5 && dMeters < 1500 && dtSec >= 0.6 && acc <= 65) {
+      const rawInstKmh = (dMeters / dtSec) * 3.6;
+      if (rawInstKmh <= 180) {
+        appSmoothedFallbackSpeed = appSmoothedFallbackSpeed > 0
+          ? (appSmoothedFallbackSpeed * 0.45 + rawInstKmh * 0.55)
+          : rawInstKmh;
+      }
+    } else if (dtSec > 4.5 && dMeters < 2.5) {
+      appSmoothedFallbackSpeed = 0;
     }
   }
-}
 
-function cycleCockpitRadarVehicle() {
-  if (!window.RoadRadarEngine) return;
-  const order = ['moto', 'car', 'truck'];
-  const cur = RoadRadarEngine.getConfig().vehicle || 'moto';
-  const next = order[(order.indexOf(cur) + 1) % order.length];
-  RoadRadarEngine.setConfig({ vehicle: next });
-  const vp = RoadRadarEngine.getVehicleProfile();
-  const st = RoadRadarEngine.getState();
-  showToast(`${vp.icon} ${vp.name} · Giới hạn OSM: ${st.maxSpeed || '--'} km/h`);
-  renderFocusTab();
+  if (pos.coords && typeof pos.coords.speed === 'number' && !isNaN(pos.coords.speed) && pos.coords.speed > 0.25) {
+    liveSpeedNum = Math.round(pos.coords.speed * 3.6);
+    appSmoothedFallbackSpeed = liveSpeedNum;
+  } else {
+    liveSpeedNum = Math.round(appSmoothedFallbackSpeed);
+  }
+  liveSpeedKmh = liveSpeedNum + ' km/h';
+
+  currentCoords = { lat, lon };
+  lastAppGpsPos = { lat, lon };
+  lastAppGpsTime = now;
+
+  // Dynamic road speed limit from RoadRadarEngine (fallback 60 km/h if OSM road limit not yet resolved)
+  const radarState = window.RoadRadarEngine ? RoadRadarEngine.getState() : null;
+  const activeLimit = (radarState && radarState.maxSpeed > 0) ? radarState.maxSpeed : 60;
+  if (userPrefs.ai.speedGuard && liveSpeedNum > activeLimit) {
+    speakVietnamese(`Cảnh báo tốc độ! Bạn đang chạy ${liveSpeedNum} ki lô mét trên giờ, vượt giới hạn ${activeLimit} của đoạn đường này.`, false);
+  }
+
+  const spEl = document.getElementById('hudSpeedVal');
+  if (spEl) spEl.textContent = liveSpeedKmh;
+  const arcEl = document.getElementById('hudSpeedArc');
+  if (arcEl) {
+    const pct = Math.min(1, liveSpeedNum / 100);
+    arcEl.setAttribute('stroke-dashoffset', String(110 - 110 * pct));
+  }
+  const needleEl = document.getElementById('hudSpeedNeedle');
+  if (needleEl) {
+    const deg = -90 + Math.min(180, (liveSpeedNum / 100) * 180);
+    needleEl.style.transform = `rotate(${deg}deg)`;
+  }
+
+  if (window.RoadRadarEngine) {
+    RoadRadarEngine.onGpsUpdate({
+      lat,
+      lon,
+      speedKmh: liveSpeedNum,
+      heading: pos.coords.heading
+    }, speakVietnamese);
+  }
+  updateCockpitRadarWidget();
+
+  if (!lastWeatherCheckCoords || calcDistanceKm(lastWeatherCheckCoords.lat, lastWeatherCheckCoords.lon, currentCoords.lat, currentCoords.lon) > 3) {
+    lastWeatherCheckCoords = { ...currentCoords };
+    fetchLocalWeather(currentCoords.lat, currentCoords.lon);
+  }
 }
 
 function startLiveTelemetry() {
-  if (window.RoadRadarEngine) {
-    RoadRadarEngine.setConfig({ simActive: false });
-    RoadRadarEngine.subscribe(() => updateCockpitRadarDOM());
-  }
   if (!('geolocation' in navigator)) return;
   try {
+    if (geoWatchId !== null) {
+      try { navigator.geolocation.clearWatch(geoWatchId); } catch (e) {}
+    }
+    navigator.geolocation.getCurrentPosition(
+      handleAppGpsPosition,
+      () => {},
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
     geoWatchId = navigator.geolocation.watchPosition(
-      pos => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-        const now = Date.now();
-        const acc = typeof pos.coords.accuracy === 'number' ? pos.coords.accuracy : 999;
-        currentCoords = { lat, lon };
-
-        let computedHeading = null;
-        if (lastCockpitGpsPos && lastCockpitGpsTime > 0) {
-          const dMeters = calcDistanceKm(lastCockpitGpsPos.lat, lastCockpitGpsPos.lon, lat, lon) * 1000;
-          const dtSec = (now - lastCockpitGpsTime) / 1000;
-          if (dMeters >= 3.5 && dMeters < 1500 && dtSec >= 0.6 && acc <= 65) {
-            const instKmh = (dMeters / dtSec) * 3.6;
-            if (instKmh <= 180) {
-              smoothedCockpitSpeed = smoothedCockpitSpeed > 0
-                ? (smoothedCockpitSpeed * 0.45 + instKmh * 0.55)
-                : instKmh;
-            }
-            computedHeading = computeCockpitBearing(lastCockpitGpsPos.lat, lastCockpitGpsPos.lon, lat, lon);
-          } else if (dtSec > 4.5 && dMeters < 2.5) {
-            smoothedCockpitSpeed = 0;
-          }
-        }
-
-        if (pos.coords && typeof pos.coords.speed === 'number' && !isNaN(pos.coords.speed) && pos.coords.speed > 0.25) {
-          liveSpeedNum = Math.round(pos.coords.speed * 3.6);
-          smoothedCockpitSpeed = liveSpeedNum;
-        } else {
-          liveSpeedNum = Math.round(smoothedCockpitSpeed);
-        }
-        liveSpeedKmh = liveSpeedNum + ' km/h';
-
-        const heading = (typeof pos.coords.heading === 'number' && !isNaN(pos.coords.heading) && pos.coords.heading >= 0)
-          ? pos.coords.heading
-          : computedHeading;
-
-        lastCockpitGpsPos = { lat, lon };
-        lastCockpitGpsTime = now;
-
-        const spEl = document.getElementById('hudSpeedVal');
-        if (spEl) spEl.textContent = liveSpeedKmh;
-        const arcEl = document.getElementById('hudSpeedArc');
-        if (arcEl) {
-          const pct = Math.min(1, liveSpeedNum / 100);
-          arcEl.setAttribute('stroke-dashoffset', String(110 - 110 * pct));
-        }
-        const needleEl = document.getElementById('hudSpeedNeedle');
-        if (needleEl) {
-          const deg = -90 + Math.min(180, (liveSpeedNum / 100) * 180);
-          needleEl.style.transform = `rotate(${deg}deg)`;
-        }
-
-        // Continuous real-time OpenStreetMap Radar & Camera scan when a leg is active
-        const hasActiveLeg = !!getTrip().steps.find(s => s.trangThai === 'đang đi');
-        if (hasActiveLeg && window.RoadRadarEngine) {
-          RoadRadarEngine.onGpsUpdate({
-            lat,
-            lon,
-            speedKmh: liveSpeedNum,
-            heading
-          }, speakVietnamese).then(() => updateCockpitRadarDOM());
-        } else if (userPrefs.ai.speedGuard && liveSpeedNum > 62) {
-          speakVietnamese(`Cảnh báo tốc độ! Bạn đang chạy ${liveSpeedNum} ki lô mét trên giờ, hãy giảm tốc độ an toàn.`, false);
-        }
-
-        if (!lastWeatherCheckCoords || calcDistanceKm(lastWeatherCheckCoords.lat, lastWeatherCheckCoords.lon, currentCoords.lat, currentCoords.lon) > 3) {
-          lastWeatherCheckCoords = { ...currentCoords };
-          fetchLocalWeather(currentCoords.lat, currentCoords.lon);
-        }
-      },
+      handleAppGpsPosition,
       () => { localWeather.label = 'Chưa bật GPS'; },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
     );
@@ -1981,10 +1974,257 @@ function toggleCockpitDrawer() {
   if (el) el.classList.toggle('open', cockpitDrawerOpen);
 }
 
+
+/* ==========================================================================
+   COCKPIT EARLY-WARNING RADAR INTEGRATION (SYNCED WITH ROADRADARENGINE)
+   ========================================================================== */
+function getCockpitRadarSnapshot() {
+  if (!window.RoadRadarEngine) {
+    return {
+      maxSpeed: 50,
+      roadType: 'residential',
+      roadName: 'Đang dò OpenStreetMap...',
+      roadStructureLabel: 'Đường bộ',
+      nearestCamera: null,
+      upcomingSpeedLimit: null,
+      nearestHazard: null,
+      vehicleIcon: '🏍️',
+      vehicleName: 'Xe máy',
+      isUrban: true,
+      alertDistMeters: 450,
+      isOverSpeed: false,
+      isWarnSpeed: false
+    };
+  }
+  const st = RoadRadarEngine.getState();
+  const cfg = RoadRadarEngine.getConfig();
+  const vp = RoadRadarEngine.getVehicleProfile();
+  const isOverSpeed = (st.maxSpeed === 0 && st.roadType === 'motorway') ||
+    (st.maxSpeed > 0 && liveSpeedNum > st.maxSpeed);
+  const isWarnSpeed = !isOverSpeed && st.maxSpeed > 0 &&
+    liveSpeedNum >= (st.maxSpeed - vp.warnBufferKmh) && liveSpeedNum > 20;
+
+  return {
+    maxSpeed: st.maxSpeed,
+    roadType: st.roadType,
+    roadName: st.roadName || 'Đang dò OpenStreetMap...',
+    roadStructureLabel: st.roadStructureLabel || 'Đường bộ',
+    nearestCamera: st.nearestCamera,
+    upcomingSpeedLimit: st.upcomingSpeedLimit,
+    nearestHazard: st.nearestHazard,
+    vehicleIcon: vp.icon,
+    vehicleName: vp.name,
+    isUrban: cfg.isUrban !== false,
+    alertDistMeters: cfg.alertDistMeters || 450,
+    isOverSpeed,
+    isWarnSpeed
+  };
+}
+
+function renderCockpitRadarStripHtml() {
+  const r = getCockpitRadarSnapshot();
+  let cls = '';
+  let icon = '🛡️';
+  let title = `An toàn · Không camera trong ${r.alertDistMeters}m`;
+  let sub = `🛣️ ${esc(r.roadName)} · ${r.isUrban ? 'Khu dân cư' : 'Ngoài ĐT'}`;
+
+  if (r.isOverSpeed) {
+    cls = 'is-danger';
+    icon = '🚨';
+    title = r.maxSpeed === 0
+      ? 'ĐƯỜNG CẤM XE MÁY! CHUYỂN LÀN NGAY'
+      : `VƯỢT TỐC ĐỘ! ${liveSpeedNum} / ${r.maxSpeed} KM/H`;
+    sub = `Giảm ga ngay · ${esc(r.roadName)}`;
+  } else if (r.nearestCamera) {
+    cls = 'is-danger';
+    icon = r.nearestCamera.isUserPin ? '📌' : '📷';
+    title = `Camera phạt nguội cách ${r.nearestCamera.distMeters}m · Max ${r.nearestCamera.limit} km/h`;
+    sub = esc(r.nearestCamera.name);
+  } else if (r.upcomingSpeedLimit) {
+    cls = 'is-amber';
+    icon = '⚠️';
+    title = `Giảm tốc còn ${r.upcomingSpeedLimit.maxSpeed} km/h (${r.upcomingSpeedLimit.distMeters}m)`;
+    sub = esc(r.upcomingSpeedLimit.roadName);
+  } else if (r.nearestHazard) {
+    cls = 'is-amber';
+    const hMap = { railway: '🚂', school: '🏫', curve: '↩️' };
+    icon = hMap[r.nearestHazard.kind] || '⚠️';
+    title = `Chú ý phía trước ${r.nearestHazard.distMeters}m`;
+    sub = esc(r.nearestHazard.title);
+  }
+
+  return `
+    <div id="cockpitRadarStrip" class="cockpit-radar-strip ${cls}">
+      <span id="crsIcon" class="crs-icon">${icon}</span>
+      <div class="crs-main" style="cursor:pointer;">
+        <div id="crsTitle" class="crs-title">${title}</div>
+        <div id="crsSub" class="crs-sub">${sub}</div>
+      </div>
+      <div class="crs-actions">
+        <button type="button" id="crsVehBtn" class="crs-pill-btn" title="Chuyển nhanh loại xe">${r.vehicleIcon} ${r.vehicleName}</button>
+        <button type="button" id="crsLookupBtn" class="crs-pill-btn" title="Tra cứu phạt NĐ168 & Radar">⚖️</button>
+      </div>
+    </div>
+  `;
+}
+
+function updateCockpitRadarWidget() {
+  const r = getCockpitRadarSnapshot();
+
+  // 1. Update mini traffic sign & speedometer highlight
+  const gaugeEl = document.getElementById('hudSpeedGaugeBox');
+  if (gaugeEl) {
+    gaugeEl.classList.toggle('is-overspeed', r.isOverSpeed);
+    gaugeEl.classList.toggle('is-warn', r.isWarnSpeed);
+  }
+  const signEl = document.getElementById('hudMiniLimitSign');
+  if (signEl) {
+    if (r.maxSpeed === 0 && r.roadType === 'motorway') {
+      signEl.textContent = 'CẤM';
+      signEl.classList.add('is-ban');
+    } else {
+      signEl.textContent = r.maxSpeed || '--';
+      signEl.classList.remove('is-ban');
+    }
+  }
+
+  // 2. Update single-line progressive disclosure alert strip
+  const strip = document.getElementById('cockpitRadarStrip');
+  if (!strip) return;
+  strip.classList.remove('is-amber', 'is-danger');
+
+  const icoEl = document.getElementById('crsIcon');
+  const titleEl = document.getElementById('crsTitle');
+  const subEl = document.getElementById('crsSub');
+  const vehBtn = document.getElementById('crsVehBtn');
+  if (vehBtn) vehBtn.textContent = `${r.vehicleIcon} ${r.vehicleName}`;
+
+  if (r.isOverSpeed) {
+    strip.classList.add('is-danger');
+    if (icoEl) icoEl.textContent = '🚨';
+    if (titleEl) {
+      titleEl.textContent = r.maxSpeed === 0
+        ? 'ĐƯỜNG CẤM XE MÁY! CHUYỂN LÀN NGAY'
+        : `VƯỢT TỐC ĐỘ! ${liveSpeedNum} / ${r.maxSpeed} KM/H`;
+    }
+    if (subEl) subEl.textContent = `Giảm ga ngay · ${r.roadName}`;
+  } else if (r.nearestCamera) {
+    strip.classList.add('is-danger');
+    if (icoEl) icoEl.textContent = r.nearestCamera.isUserPin ? '📌' : '📷';
+    if (titleEl) titleEl.textContent = `Camera phạt nguội cách ${r.nearestCamera.distMeters}m · Max ${r.nearestCamera.limit} km/h`;
+    if (subEl) subEl.textContent = r.nearestCamera.name;
+  } else if (r.upcomingSpeedLimit) {
+    strip.classList.add('is-amber');
+    if (icoEl) icoEl.textContent = '⚠️';
+    if (titleEl) titleEl.textContent = `Giảm tốc còn ${r.upcomingSpeedLimit.maxSpeed} km/h (${r.upcomingSpeedLimit.distMeters}m)`;
+    if (subEl) subEl.textContent = r.upcomingSpeedLimit.roadName;
+  } else if (r.nearestHazard) {
+    strip.classList.add('is-amber');
+    const hMap = { railway: '🚂', school: '🏫', curve: '↩️' };
+    if (icoEl) icoEl.textContent = hMap[r.nearestHazard.kind] || '⚠️';
+    if (titleEl) titleEl.textContent = `Chú ý phía trước ${r.nearestHazard.distMeters}m`;
+    if (subEl) subEl.textContent = r.nearestHazard.title;
+  } else {
+    if (icoEl) icoEl.textContent = '🛡️';
+    if (titleEl) titleEl.textContent = `An toàn · Không camera trong ${r.alertDistMeters}m`;
+    if (subEl) subEl.textContent = `🛣️ ${r.roadName} · ${r.isUrban ? 'Khu dân cư' : 'Ngoài ĐT'}`;
+  }
+}
+
+function cycleCockpitVehicle() {
+  const eng = window.RoadRadarEngine || (typeof RoadRadarEngine !== 'undefined' ? RoadRadarEngine : null);
+  if (!eng) {
+    showToast('⚠️ Đang khởi tạo bộ máy Radar...');
+    return;
+  }
+  const order = ['moto', 'car', 'truck'];
+  const cur = eng.getConfig().vehicle || 'moto';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  eng.setConfig({ vehicle: next });
+  const vp = eng.getVehicleProfile();
+  updateCockpitRadarWidget();
+  showToast(`${vp.icon} Đã chuyển quy chuẩn: ${vp.name}`);
+}
+
+function toggleCockpitUrbanZone() {
+  const eng = window.RoadRadarEngine || (typeof RoadRadarEngine !== 'undefined' ? RoadRadarEngine : null);
+  if (!eng) return;
+  const cur = eng.getConfig().isUrban !== false;
+  eng.setConfig({ isUrban: !cur, autoZone: false });
+  updateCockpitRadarWidget();
+  openCockpitRadarSheet();
+}
+
+function openCockpitRadarSheet() {
+  const eng = window.RoadRadarEngine || (typeof RoadRadarEngine !== 'undefined' ? RoadRadarEngine : null);
+  if (!eng) {
+    showToast('⚠️ Đang tải dữ liệu Radar & NĐ 168...');
+    return;
+  }
+  const st = eng.getState();
+  const cfg = eng.getConfig();
+  const vp = eng.getVehicleProfile();
+  const fines = typeof eng.getDecree168Fines === 'function'
+    ? eng.getDecree168Fines(vp.id)
+    : [];
+  const pins = eng.getCustomPins();
+
+  const sheet = document.getElementById('promptSheet');
+  const bodyEl = document.getElementById('promptBody');
+  if (!sheet || !bodyEl) return;
+
+  const titleEl = sheet.querySelector('.sheet-header h3');
+  if (titleEl) titleEl.textContent = '🛡️ Radar Cảnh Báo & NĐ 168';
+
+  const footerRow = sheet.querySelector('.row-2.thumb-row');
+  if (footerRow) footerRow.style.display = 'none';
+
+  bodyEl.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <div style="padding:10px 12px; border-radius:14px; background:rgba(45,212,191,0.1); border:1px solid rgba(45,212,191,0.3);">
+        <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">Tuyến đường hiện tại (OSM)</div>
+        <div style="font-size:0.92rem; font-weight:800; margin-top:2px;">🛣️ ${esc(st.roadName)} · ${esc(st.roadStructureLabel)}</div>
+        <div style="font-size:0.75rem; color:var(--accent); font-weight:700; margin-top:3px;">${vp.icon} ${vp.name} · Giới hạn: <b>${st.maxSpeed ? st.maxSpeed + ' km/h' : 'Cấm lưu thông'}</b> (${esc(st.sourceLabel)})</div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button type="button" class="btn btn-subtle btn-sm" onclick="cycleCockpitVehicle(); openCockpitRadarSheet();">🔄 Đổi xe (${vp.name})</button>
+        <button type="button" class="btn btn-subtle btn-sm" onclick="toggleCockpitUrbanZone()">${cfg.isUrban ? '🏙️ Đang: Khu dân cư' : '🛣️ Đang: Ngoài ĐT'}</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+        <b style="font-size:0.82rem;">⚖️ Mức phạt quá tốc độ NĐ 168 (${vp.name})</b>
+        <span style="font-size:0.72rem; color:var(--text-muted);">📌 ${pins.length} cam đã lưu</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px; max-height:210px; overflow-y:auto;">
+        ${fines.map(f => `
+          <div style="padding:8px 10px; border-radius:12px; background:${f.severity === 'danger' ? 'rgba(239,68,68,0.14)' : 'rgba(255,255,255,0.04)'}; border:1px solid ${f.severity === 'danger' ? 'rgba(239,68,68,0.45)' : 'var(--border)'};">
+            <div style="font-size:0.78rem; font-weight:800;">${esc(f.tier)}</div>
+            <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Phạt tiền: <b style="color:#ef4444;">${esc(f.fine)}</b> · ${esc(f.points)}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:2px;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="quickSaveCameraFromCockpit(); closeSheet('promptSheet');">📍 Ghim Camera tại đây</button>
+        <a href="daily.html" class="btn btn-map btn-sm" style="text-align:center; text-decoration:none;">🛡️ Mở Radar 3D</a>
+      </div>
+    </div>
+  `;
+  openSheet('promptSheet');
+}
+
 function renderFocusTab() {
   const trip = getTrip();
   const active = trip.steps.find(s => s.trangThai === 'đang đi');
   const next = trip.steps.find(s => s.trangThai === 'chưa đi');
+  const targetForWeather = active || next || trip.steps[0];
+  if (targetForWeather) {
+    const sig = `${targetForWeather.id || ''}|${targetForWeather.diemDen || ''}|${targetForWeather.diaChi || ''}`;
+    if (sig !== lastSyncedStepSignature) {
+      syncDestinationWeatherForStep(targetForWeather);
+    }
+  }
   const hero = document.getElementById('focusHeroArea');
   const upNextEl = document.getElementById('upNextArea');
   if (!hero) return;
@@ -2038,12 +2278,10 @@ function renderFocusTab() {
             </div>
           </div>
 
-          <!-- HÀNG 2.5: RADAR CẢNH BÁO SỚM OSM 1 DÒNG SIÊU GỌN (KHÔNG BẢN ĐỒ) -->
-          ${buildCockpitRadarBannerHtml()}
-
-          <!-- HÀNG 3: ĐỒNG HỒ TỐC ĐỘ / THỜI GIAN -->
+          <!-- HÀNG 3: ĐỒNG HỒ TỐC ĐỘ + BIỂN BÁO ĐỘNG / THỜI GIAN -->
           <div class="gauges">
-            <div class="gauge">
+            <div id="hudSpeedGaugeBox" class="gauge is-speed-gauge ${getCockpitRadarSnapshot().isOverSpeed ? 'is-overspeed' : (getCockpitRadarSnapshot().isWarnSpeed ? 'is-warn' : '')}">
+              <button type="button" id="hudMiniLimitSign" class="mini-vn-sign ${getCockpitRadarSnapshot().maxSpeed === 0 && getCockpitRadarSnapshot().roadType === 'motorway' ? 'is-ban' : ''}" title="Giới hạn tốc độ hiện tại">${getCockpitRadarSnapshot().maxSpeed === 0 && getCockpitRadarSnapshot().roadType === 'motorway' ? 'CẤM' : (getCockpitRadarSnapshot().maxSpeed || '--')}</button>
               <svg class="gauge-arc" viewBox="0 0 80 44" aria-hidden="true">
                 <path d="M 8 38 A 32 32 0 0 1 72 38" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" stroke-linecap="round"/>
                 <path id="hudSpeedArc" d="M 8 38 A 32 32 0 0 1 72 38" fill="none" stroke="#2dd4bf" stroke-width="6" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="${speedArcDash}"/>
@@ -2081,15 +2319,10 @@ function renderFocusTab() {
             <button class="act ripple-host" onclick="skipCurrentStep()"><em>⏭️</em>Bỏ qua</button>
           </div>
 
-          <!-- HÀNG 6: NHÃN TÓM TẮT GIỚI HẠN TỐC ĐỘ / CAMERA / XĂNG / GHI CHÚ -->
+          <!-- HÀNG 6: THANH CẢNH BÁO SỚM THÔNG MINH 1 DÒNG (PROGRESSIVE DISCLOSURE) -->
+          ${renderCockpitRadarStripHtml()}
+
           <div class="cockpit-quick-badges">
-            ${window.RoadRadarEngine ? (() => {
-              const rs = RoadRadarEngine.getState();
-              const vp = RoadRadarEngine.getVehicleProfile();
-              const camBadge = rs.nearestCamera ? `<span class="cq-pill" style="background:rgba(239,68,68,0.2);border-color:#ef4444;color:#fca5a5;">🚨 Camera ${rs.nearestCamera.distMeters}m (${rs.nearestCamera.limit} km/h)</span>` : '';
-              const jamBadge = rs.upcomingSpeedLimit ? `<span class="cq-pill" style="background:rgba(245,158,11,0.22);border-color:#f59e0b;color:#fcd34d;">⚠️ Sắp giảm ${rs.upcomingSpeedLimit.maxSpeed} km/h</span>` : '';
-              return `<span class="cq-pill is-weather">${vp.icon} Tối đa ${rs.maxSpeed} km/h</span>${camBadge}${jamBadge}`;
-            })() : ''}
             <span class="cq-pill is-fuel">${fuelShort}</span>
             ${active.note ? `<span class="cq-pill is-note">📝 ${esc(active.note)}</span>` : ''}
           </div>
@@ -2137,7 +2370,8 @@ function renderFocusTab() {
           <div class="dest">${esc(next.diemDen)}</div>
           <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:9px;">🕒 <b>${esc(next.timeDi || 'Linh hoạt')}</b> · 🎯 ${esc(next.mucDich || 'Di chuyển')}</div>
 
-          <!-- RADAR THỜI TIẾT KÉP LUÔN HIỂN THỊ -->
+          <!-- RADAR CẢNH BÁO SỚM & THỜI TIẾT KÉP -->
+          ${renderCockpitRadarStripHtml()}
           ${renderWeatherRadarHtml()}
 
           <!-- NÚT HÀNH ĐỘNG CHÍNH NẰM NGAY TRÊN CÙNG -->
@@ -2801,6 +3035,28 @@ if ('speechSynthesis' in window) {
     if (currentTab === 'more') renderUiPanel();
   };
 }
+
+window.cycleCockpitVehicle = cycleCockpitVehicle;
+window.toggleCockpitUrbanZone = toggleCockpitUrbanZone;
+window.openCockpitRadarSheet = openCockpitRadarSheet;
+window.quickSaveCameraFromCockpit = quickSaveCameraFromCockpit;
+
+// Delegated fallback listener so cockpit radar buttons work even if inline handlers are blocked or re-rendered mid-tap
+document.addEventListener('click', e => {
+  const vehBtn = e.target.closest('#crsVehBtn');
+  if (vehBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    cycleCockpitVehicle();
+    return;
+  }
+  const sheetTrigger = e.target.closest('#hudMiniLimitSign, #crsLookupBtn, .crs-main');
+  if (sheetTrigger) {
+    e.preventDefault();
+    e.stopPropagation();
+    openCockpitRadarSheet();
+  }
+});
 
 window.addEventListener('DOMContentLoaded', initApp);
 

@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#eceff3" />
@@ -13,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 
 <body data-theme="light" data-motion="full" data-hand="right" data-scale="normal">
@@ -33,7 +34,6 @@
       <span class="ai-eq-bars"><i></i><i></i><i></i></span>
       <span id="voiceBtnLabel">AI Đọc</span>
     </button>
-    <button type="button" id="topRadarUrgentChip" class="top-radar-chip" style="display:none;" onclick="switchTab('now')" title="Cảnh báo radar phía trước">📷 300m</button>
     <a href="daily.html" class="ai-voice-pill ripple-host" style="text-decoration:none;" title="Mở trang chạy hằng ngày">🛡️ Hằng ngày</a>
     <button class="sos-btn ripple-host" onclick="openSheet('sosSheet')">🆘 SOS</button>
   </header>
@@ -435,9 +435,9 @@
   </div>
 
   <!-- MODULAR SCRIPTS (DEFERRED FOR INSTANT FIRST PAINT) -->
-  <script src="radar-engine.js?v=20" defer></script>
-  <script src="data.js?v=20" defer></script>
-  <script src="app.js?v=20" defer></script>
+  <script src="radar-engine.js?v=25" defer></script>
+  <script src="data.js?v=25" defer></script>
+  <script src="app.js?v=25" defer></script>
 </body>
 
 </html>

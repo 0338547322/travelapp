@@ -59,6 +59,15 @@ function cycleMapCameraMode() {
 }
 
 
+function escapeHtmlDaily(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function setTextSafe(id, val) {
   const el = document.getElementById(id);
   if (el) el.textContent = val;
@@ -121,7 +130,7 @@ function triggerDestSearchNow() {
 async function searchPlacesOsm(query) {
   const box = document.getElementById('destSearchResults');
   box.style.display = 'block';
-  box.innerHTML = `<div style="padding:12px; font-size:0.8rem; color:var(--d-muted);">⏳ Đang tìm "${query}" trên OpenStreetMap...</div>`;
+  box.innerHTML = `<div style="padding:12px; font-size:0.8rem; color:var(--d-muted);">⏳ Đang tìm "${escapeHtmlDaily(query)}" trên OpenStreetMap...</div>`;
 
   const cur = RoadRadarEngine.getState().currentCoords;
   const biasLat = cur ? cur.lat : currentVehicleLngLat[1];
@@ -131,7 +140,10 @@ async function searchPlacesOsm(query) {
 
   try {
     const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${biasLat}&lon=${biasLon}&limit=6`;
-    const res = await fetch(url);
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 8000);
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(tid);
     if (res.ok) {
       const data = await res.json();
       if (data && Array.isArray(data.features)) {
@@ -171,15 +183,21 @@ async function searchPlacesOsm(query) {
     return;
   }
 
-  box.innerHTML = results.map(r => `
-    <div class="search-result-item" onclick="selectSearchDestination(${r.lat}, ${r.lon}, '${r.name.replace(/'/g, "\'")}')">
+  box.innerHTML = results.map((r, idx) => `
+    <div class="search-result-item" data-idx="${idx}">
       <span style="font-size:1.1rem;">📍</span>
       <div style="min-width:0; flex:1;">
-        <div style="font-size:0.83rem; font-weight:800;">${r.name}</div>
-        <div style="font-size:0.71rem; color:var(--d-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${r.subtitle}</div>
+        <div style="font-size:0.83rem; font-weight:800;">${escapeHtmlDaily(r.name)}</div>
+        <div style="font-size:0.71rem; color:var(--d-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtmlDaily(r.subtitle)}</div>
       </div>
     </div>
   `).join('');
+  box.querySelectorAll('.search-result-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const r = results[Number(el.dataset.idx)];
+      if (r) selectSearchDestination(r.lat, r.lon, r.name);
+    });
+  });
 }
 
 // ==========================================================================
@@ -581,9 +599,6 @@ function recenterNavMap() {
 
 function toggleExpandNavMap() {
   mapExpanded = !mapExpanded;
-  const card = document.getElementById('miniMapCard');
-  const btn = document.getElementById('expandMapBtn');
-  const hud = document.getElementById('fullscreenMapHud');
   if (card) card.classList.toggle('is-fullscreen', mapExpanded);
   if (hud) hud.style.display = mapExpanded ? 'flex' : 'none';
   if (btn) btn.textContent = mapExpanded ? 'Thu nhỏ' : '⛶ Toàn cảnh';
@@ -741,7 +756,7 @@ function renderSavedPinsList() {
   box.innerHTML = pins.map(p => `
     <div class="saved-pin-item">
       <div style="min-width:0; flex:1;">
-        <div style="font-size:0.82rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${typeIcons[p.type] || '📍'} ${p.name}</div>
+        <div style="font-size:0.82rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${typeIcons[p.type] || '📍'} ${escapeHtmlDaily(p.name)}</div>
         <div style="font-size:0.7rem; opacity:0.75;">
           ${(p.type === 'camera' || p.type === 'sign') ? `🛵 ${p.limitMoto} km/h · 🚗 ${p.limitCar} km/h · ` : ''}${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}
         </div>
