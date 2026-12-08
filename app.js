@@ -1054,7 +1054,7 @@ function extractCoordsFromStep(step) {
 
 async function syncDestinationWeatherForStep(step) {
   if (!step) return;
-  const sig = `${step.id || ''}|${step.diemDen || ''}|${step.diaChi || ''}`;
+  const sig = `${step.id || ''}|${step.diemDen || ''}|${step.diaChi || ''}|${step.mapLink || ''}`;
   lastSyncedStepSignature = sig;
 
   const shortPlace = (step.diemDen || 'Điểm đến').trim();
@@ -1400,6 +1400,7 @@ let lastAppGpsTime = 0;
 let appSmoothedFallbackSpeed = 0;
 
 function handleAppGpsPosition(pos) {
+  if (window.RoadRadarEngine && RoadRadarEngine.getConfig().simActive) return;
   const lat = pos.coords.latitude;
   const lon = pos.coords.longitude;
   const now = Date.now();
@@ -1434,12 +1435,7 @@ function handleAppGpsPosition(pos) {
   lastAppGpsPos = { lat, lon };
   lastAppGpsTime = now;
 
-  // Dynamic road speed limit from RoadRadarEngine (fallback 60 km/h if OSM road limit not yet resolved)
-  const radarState = window.RoadRadarEngine ? RoadRadarEngine.getState() : null;
-  const activeLimit = (radarState && radarState.maxSpeed > 0) ? radarState.maxSpeed : 60;
-  if (userPrefs.ai.speedGuard && liveSpeedNum > activeLimit) {
-    speakVietnamese(`Cảnh báo tốc độ! Bạn đang chạy ${liveSpeedNum} ki lô mét trên giờ, vượt giới hạn ${activeLimit} của đoạn đường này.`, false);
-  }
+  // Overspeed, camera & hazard TTS is handled cleanly by RoadRadarEngine.onGpsUpdate below (respecting userPrefs.ai.speedGuard)
 
   const spEl = document.getElementById('hudSpeedVal');
   if (spEl) spEl.textContent = liveSpeedKmh;
@@ -1455,12 +1451,13 @@ function handleAppGpsPosition(pos) {
   }
 
   if (window.RoadRadarEngine) {
+    const radarSpeak = (userPrefs.ai.speedGuard || userPrefs.ai.voiceCopilot) ? speakVietnamese : null;
     RoadRadarEngine.onGpsUpdate({
       lat,
       lon,
       speedKmh: liveSpeedNum,
       heading: pos.coords.heading
-    }, speakVietnamese);
+    }, radarSpeak);
   }
   updateCockpitRadarWidget();
 
@@ -2220,7 +2217,7 @@ function renderFocusTab() {
   const next = trip.steps.find(s => s.trangThai === 'chưa đi');
   const targetForWeather = active || next || trip.steps[0];
   if (targetForWeather) {
-    const sig = `${targetForWeather.id || ''}|${targetForWeather.diemDen || ''}|${targetForWeather.diaChi || ''}`;
+    const sig = `${targetForWeather.id || ''}|${targetForWeather.diemDen || ''}|${targetForWeather.diaChi || ''}|${targetForWeather.mapLink || ''}`;
     if (sig !== lastSyncedStepSignature) {
       syncDestinationWeatherForStep(targetForWeather);
     }
@@ -2750,7 +2747,7 @@ function saveRecord(e) {
     const idx = trip.steps.findIndex(x => x.id === id);
     if (idx >= 0) trip.steps[idx] = obj;
   } else trip.steps.push(obj);
-  saveState(); closeSheet('editSheet'); renderAll(); showToast('💾 Đã lưu chặng thành công');
+  lastSyncedStepSignature = ''; saveState(); closeSheet('editSheet'); renderAll(); showToast('💾 Đã lưu chặng thành công');
 }
 
 function deleteStep(id) {

@@ -7,70 +7,86 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#070b12" />
-  <title>PhượtNav Daily — Automotive HUD & MapLibre 3D Navigation</title>
+  <meta name="theme-color" content="#050911" />
+  <title>PhượtNav Daily — Cyber-Cockpit HUD & MapLibre 3D</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
-  <link rel="stylesheet" href="style.css?v=25" />
-  <link rel="stylesheet" href="daily.css?v=25" />
+  <link rel="stylesheet" href="style.css?v=27" />
+  <link rel="stylesheet" href="daily.css?v=27" />
 </head>
 
 <body class="daily-mode" data-theme="dark">
 
-  <!-- LỚP 1: BẢN ĐỒ VECTOR 3D/2D FULL-BLEED 100DVH LÀM NỀN TRUNG TÂM -->
+  <!-- LỚP 1: BẢN ĐỒ VECTOR 3D/2D FULL-BLEED 100DVH -->
   <div id="dailyMiniMapContainer" class="full-bleed-map" aria-label="Bản đồ dẫn đường 3D/2D"></div>
+  <div class="hud-vignette-overlay" aria-hidden="true"></div>
 
   <div id="toast" class="toast" role="status" aria-live="polite">
     <span id="toastText"></span>
     <div class="toast-bar"></div>
   </div>
 
-  <!-- LỚP 2: TOP FLOATING HUD (THANH TÌM KIẾM / CHỈ RẼ + CẢNH BÁO ĐỘNG THEO NGỮ CẢNH) -->
-  <header class="hud-top-stack">
-    <!-- Hàng 1: Nút quay về + Thanh tìm kiếm điểm đến kiểu Google Maps + Đọc AI -->
-    <div class="hud-search-bar">
-      <a href="index.html" class="hud-icon-btn" title="Về lịch trình" aria-label="Về lịch trình">←</a>
-      <span class="hud-search-ico">🔍</span>
-      <input
-        type="text"
-        id="destSearchInput"
-        class="hud-search-input"
-        placeholder="Tìm điểm đến hoặc chạm bản đồ..."
-        autocomplete="off"
-        oninput="onDestSearchInput(this.value)"
-        onkeydown="if(event.key==='Enter') triggerDestSearchNow()"
-      />
-      <button type="button" id="clearDestBtn" class="hud-clear-btn" style="display:none;" onclick="clearActiveNavigation()" title="Hủy dẫn đường">✕</button>
-      <button id="dailyVoiceBtn" class="hud-voice-btn on" onclick="toggleDailyVoice()" title="Bật/tắt giọng nói AI">
+  <!-- LỚP 2: COMPACT TOP DYNAMIC HUD (CHỈ 1 DẢI MẢNH TRÊN MOBILE — KHÔNG CHE BẢN ĐỒ) -->
+  <header class="hud-top-stack" id="hudTopStack">
+    <!-- Thanh trạng thái hợp nhất: Nút Back + Viên thuốc Telemetry/Cảnh báo động + Nút Tìm kiếm thu gọn + AI Voice -->
+    <div class="hud-compact-bar" id="hudCompactBar">
+      <a href="index.html" class="hud-orb-btn" title="Về lịch trình" aria-label="Về lịch trình">←</a>
+
+      <!-- Viên thuốc trạng thái & Cảnh báo sớm thông minh (Dynamic Telemetry Pill) -->
+      <div class="hud-dynamic-alert is-safe" id="dynamicAlertCard" onclick="toggleBottomSheet(true)" role="button" tabindex="0">
+        <div class="hda-sonar-wrap">
+          <span class="hda-sonar-ring"></span>
+          <span class="hda-icon" id="hdaIcon">🛡️</span>
+        </div>
+        <div class="hda-content">
+          <div class="hda-title" id="hdaTitle">RADAR SẴN SÀNG · 450M</div>
+          <div class="hda-sub" id="hdaSub">🛣️ Đang quét OpenStreetMap...</div>
+        </div>
+        <div class="hda-badge" id="hdaBadge" style="display:none;">60</div>
+      </div>
+
+      <!-- Nút mở/đóng ô tìm kiếm (Thu gọn 38px trên mobile, bung rộng khi chạm) -->
+      <button type="button" class="hud-orb-btn hud-search-toggle" id="searchToggleBtn" onclick="toggleCompactSearch()" title="Tìm điểm đến" aria-label="Tìm điểm đến">🔍</button>
+
+      <!-- Nút giọng nói AI Co-Pilot -->
+      <button type="button" id="dailyVoiceBtn" class="hud-orb-btn hud-voice-btn on" onclick="toggleDailyVoice()" title="Bật/tắt giọng nói AI">
         <span class="ai-eq-bars"><i></i><i></i><i></i></span>
       </button>
     </div>
 
-    <!-- Danh sách gợi ý địa điểm thả nổi -->
-    <div id="destSearchResults" class="hud-search-dropdown" style="display:none;"></div>
+    <!-- Thanh nhập tìm kiếm thả nổi (Chỉ hiện khi bấm kính lúp 🔍 hoặc trên màn hình rộng) -->
+    <div class="hud-search-drawer" id="hudSearchDrawer">
+      <div class="hud-search-bar">
+        <span class="hud-search-ico">🔍</span>
+        <input
+          type="text"
+          id="destSearchInput"
+          class="hud-search-input"
+          placeholder="Nhập điểm đến hoặc chạm bản đồ..."
+          autocomplete="off"
+          oninput="onDestSearchInput(this.value)"
+          onkeydown="if(event.key==='Enter') triggerDestSearchNow()"
+        />
+        <button type="button" id="clearDestBtn" class="hud-clear-btn" style="display:none;" onclick="clearActiveNavigation()" title="Hủy dẫn đường">✕</button>
+        <button type="button" class="hud-close-search-btn" onclick="toggleCompactSearch(false)" title="Thu gọn tìm kiếm">▲</button>
+      </div>
+      <div id="destSearchResults" class="hud-search-dropdown" style="display:none;"></div>
+    </div>
 
-    <!-- Thẻ Chỉ dẫn rẽ từng bước (Chỉ xuất hiện khi đang dẫn đường) -->
+    <!-- Thẻ Chỉ dẫn rẽ từng bước siêu gọn (Chỉ xuất hiện khi đang dẫn đường OSRM) -->
     <div class="hud-maneuver-card" id="turnNavBanner" style="display:none;">
       <div class="hm-arrow" id="turnArrowIcon">⬆️</div>
       <div class="hm-body">
-        <div class="hm-dist" id="turnDistText">Đang tính tuyến...</div>
+        <div class="hm-top-line">
+          <span class="hm-dist" id="turnDistText">Đang tính tuyến...</span>
+          <span class="hm-eta" id="turnEtaStrip">Còn -- km · --:--</span>
+        </div>
         <div class="hm-street" id="turnInstructionText">Đang kết nối OSRM</div>
-        <div class="hm-eta" id="turnEtaStrip">Còn -- km · Dự kiến --:--</div>
       </div>
-      <button type="button" class="hm-end-btn" onclick="clearActiveNavigation()">Kết thúc</button>
-    </div>
-
-    <!-- Thẻ Cảnh báo Sớm Động (Progressive Disclosure: Gọn khi an toàn, Bật lớn khi có Camera / Giảm tốc / Nguy hiểm) -->
-    <div class="hud-dynamic-alert is-safe" id="dynamicAlertCard" onclick="toggleBottomSheet(true)">
-      <div class="hda-icon" id="hdaIcon">🛡️</div>
-      <div class="hda-content">
-        <div class="hda-title" id="hdaTitle">An toàn · Không có camera phía trước</div>
-        <div class="hda-sub" id="hdaSub">🛣️ Đang dò đoạn đường OpenStreetMap...</div>
-      </div>
-      <div class="hda-badge" id="hdaBadge" style="display:none;">60</div>
+      <button type="button" class="hm-end-btn" onclick="clearActiveNavigation()" title="Kết thúc dẫn đường">✕</button>
     </div>
   </header>
 
@@ -78,11 +94,11 @@
   <aside class="map-floating-controls" aria-label="Điều khiển góc nhìn bản đồ">
     <button type="button" class="mfc-btn active" id="perspCycleBtn" onclick="cycleMapCameraMode()" title="Đổi góc nhìn 3D Xe / 2D Xoay / 2D Bắc">
       <span id="perspCycleIco">🧭</span>
-      <small id="perspCycleLbl">3D Xe</small>
+      <small id="perspCycleLbl">3D</small>
     </button>
     <button type="button" class="mfc-btn" onclick="recenterNavMap()" title="Khóa tâm bản đồ về vị trí xe">
       <span>🎯</span>
-      <small>Tâm xe</small>
+      <small>Tâm</small>
     </button>
     <button type="button" class="mfc-btn" id="themeCycleBtn" onclick="cycleDailyTheme()" title="Chuyển giao diện Ngày / Đêm / Tự động">
       <span id="themeCycleIco">🌓</span>
@@ -94,20 +110,32 @@
     </button>
   </aside>
 
-  <!-- LỚP 4: BOTTOM INSTRUMENT CLUSTER & INTERACTIVE DRAWER (APPLE CARPLAY / GOOGLE MAPS SHEET) -->
+  <!-- LỚP 4: CYBER-COCKPIT INSTRUMENT CLUSTER & DRAWER -->
   <section class="nav-bottom-sheet" id="navBottomSheet" aria-label="Bảng điều khiển tốc độ và tiện ích">
-    <!-- Thanh kéo mở rộng Sheet -->
     <div class="sheet-grab-area" onclick="toggleBottomSheet()">
       <div class="sheet-grab-pill"></div>
     </div>
 
-    <!-- PHẦN LUÔN HIỂN THỊ (PEEK COCKPIT): ĐỒNG HỒ TỐC ĐỘ + BIỂN BÁO + NÚT LƯU CAM 1 CHẠM -->
+    <!-- PHẦN LUÔN HIỂN THỊ (PEEK CYBER-COCKPIT) -->
     <div class="cockpit-peek-row">
-      <!-- Cụm Tốc độ & Biển báo -->
+      <!-- Cụm đồng hồ tốc độ vòng cung Telemetry + Biển báo VN -->
       <div class="cockpit-speed-group" id="speedClusterBox">
-        <div class="csg-readout">
-          <span class="csg-num" id="dailySpeedNum">0</span>
-          <span class="csg-unit">km/h</span>
+        <div class="csg-gauge-wrap">
+          <svg class="csg-telemetry-arc" viewBox="0 0 110 62" aria-hidden="true">
+            <defs>
+              <linearGradient id="cyberSpeedGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#2dd4bf" />
+                <stop offset="65%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#f59e0b" />
+              </linearGradient>
+            </defs>
+            <path d="M 12 52 A 43 43 0 0 1 98 52" fill="none" stroke="rgba(148, 163, 184, 0.16)" stroke-width="7" stroke-linecap="round"/>
+            <path id="dailySpeedArcPath" d="M 12 52 A 43 43 0 0 1 98 52" fill="none" stroke="url(#cyberSpeedGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="136" stroke-dashoffset="136"/>
+          </svg>
+          <div class="csg-readout">
+            <span class="csg-num" id="dailySpeedNum">0</span>
+            <span class="csg-unit">KM/H</span>
+          </div>
         </div>
 
         <div class="csg-signs">
@@ -122,26 +150,23 @@
         </div>
       </div>
 
-      <!-- Nút Lưu nhanh Camera 1 chạm (Vùng ngón cái bên phải, kích thước chuẩn lái xe 54px) -->
+      <!-- Nút Lưu nhanh Camera 1 chạm -->
       <button type="button" class="cockpit-cam-btn" onclick="triggerInstantCameraSave()" title="Lưu nhanh Camera phạt nguội tại tọa độ hiện tại">
         <span class="ccb-ico">📷+</span>
-        <span class="ccb-lbl">Lưu Cam</span>
+        <span class="ccb-lbl">Ghim Cam</span>
       </button>
     </div>
 
-    <!-- Dải thông tin nhanh 1 dòng dưới đồng hồ (Loại xe · Vùng · Quãng đường) -->
-    <div class="cockpit-meta-strip" onclick="toggleBottomSheet()">
-      <span id="peekVehZoneTag">🛵 Xe máy · 🏙️ KDC</span>
-      <span>•</span>
-      <span id="dailyDistVal">0.0 km</span>
-      <span>•</span>
-      <span id="dailyElapsedVal">00:00:00</span>
-      <span class="cms-expand-hint" id="sheetExpandHint">▲ Mở rộng</span>
+    <!-- Dải Telemetry 1 dòng dưới đồng hồ (Bấm chip xe để đổi nhanh 1 chạm!) -->
+    <div class="cockpit-meta-strip">
+      <button type="button" class="cms-quick-chip" id="peekVehZoneTag" onclick="cycleDailyQuickVehicle()" title="Chạm đổi nhanh loại xe">🛵 Xe máy · 🏙️ KDC</button>
+      <span class="cms-telemetry-pill">📍 <b id="dailyDistVal">0.0 km</b></span>
+      <span class="cms-telemetry-pill">⏱ <b id="dailyElapsedVal">00:00:00</b></span>
+      <button type="button" class="cms-expand-btn" id="sheetExpandHint" onclick="toggleBottomSheet()">▲ Mở rộng</button>
     </div>
 
-    <!-- PHẦN MỞ RỘNG (HIỆN KHI VUỐT LÊN / BẤM MỞ RỘNG — KHÔNG CHE BẢN ĐỒ KHI LÁI XE) -->
+    <!-- PHẦN MỞ RỘNG (HIỆN KHI VUỐT LÊN / BẤM MỞ RỘNG) -->
     <div class="sheet-expanded-body" id="sheetExpandedBody">
-      <!-- Chọn loại xe & Vùng đô thị -->
       <div class="se-section">
         <div class="veh-selector-grid">
           <button class="veh-pill active" id="veh-moto" onclick="selectDailyVehicle('moto')">🛵 Xe máy</button>
@@ -155,7 +180,6 @@
         <div class="speed-rule-hint" id="dailySpeedRuleHint">Đang đồng bộ quy chuẩn tốc độ OpenStreetMap...</div>
       </div>
 
-      <!-- Chi tiết 3 kênh Radar (Camera | Biển tốc độ | Nguy hiểm) -->
       <div class="se-radar-grid">
         <div class="ea-card" id="cameraAlertCard">
           <div class="ea-top"><span>📷</span><small>CAMERA</small></div>
@@ -174,7 +198,6 @@
         </div>
       </div>
 
-      <!-- Hành động lưu điểm & tiện ích -->
       <div class="se-actions-grid">
         <button type="button" class="btn btn-subtle btn-sm" onclick="openSavePinSheet('sign')">🛑 Lưu biển báo</button>
         <button type="button" class="btn btn-subtle btn-sm" onclick="openSavedPinsListSheet()">📂 Đã lưu (<span id="savedPinsCountBadge">0</span>)</button>
@@ -184,7 +207,6 @@
         <button type="button" class="btn btn-subtle btn-sm" id="dailyWakeBtn" onclick="toggleDailyWakeLock()">🔅 Sáng màn</button>
       </div>
 
-      <!-- Cài đặt nâng cao OSM -->
       <div class="se-settings-box">
         <label class="drawer-row">
           <span>Tự nhận diện Khu dân cư từ OSM:</span>
@@ -304,8 +326,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-  <script src="radar-engine.js?v=25"></script>
-  <script src="daily.js?v=25"></script>
+  <script src="radar-engine.js?v=27"></script>
+  <script src="daily.js?v=27"></script>
 </body>
 
 </html>

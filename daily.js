@@ -44,6 +44,32 @@ let searchDebounceTimer = null;
 
 let bottomSheetExpanded = false;
 
+
+function toggleCompactSearch(forceState) {
+  const drawer = document.getElementById('hudSearchDrawer');
+  const btn = document.getElementById('searchToggleBtn');
+  if (!drawer) return;
+  const open = typeof forceState === 'boolean' ? forceState : !drawer.classList.contains('is-open');
+  drawer.classList.toggle('is-open', open);
+  if (btn) btn.classList.toggle('is-active', open);
+  if (open) {
+    const inp = document.getElementById('destSearchInput');
+    if (inp) setTimeout(() => inp.focus(), 60);
+  } else {
+    const res = document.getElementById('destSearchResults');
+    if (res) res.style.display = 'none';
+  }
+}
+
+function cycleDailyQuickVehicle() {
+  const order = ['moto', 'car', 'truck'];
+  const cur = RoadRadarEngine.getConfig().vehicle || 'moto';
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  selectDailyVehicle(next);
+  const vp = RoadRadarEngine.getVehicleProfile();
+  showToast(`${vp.icon} Đã chuyển quy chuẩn: ${vp.name}`);
+}
+
 function toggleBottomSheet(forceState) {
   bottomSheetExpanded = typeof forceState === 'boolean' ? forceState : !bottomSheetExpanded;
   const sheet = document.getElementById('navBottomSheet');
@@ -207,6 +233,7 @@ async function selectSearchDestination(destLat, destLon, destName) {
   document.getElementById('destSearchResults').style.display = 'none';
   document.getElementById('destSearchInput').value = destName;
   document.getElementById('clearDestBtn').style.display = 'inline-block';
+  toggleCompactSearch(false);
 
   const startLon = currentVehicleLngLat[0];
   const startLat = currentVehicleLngLat[1];
@@ -891,6 +918,11 @@ function toggleDailySim() {
     if (!dailyStartRoadName) dailyStartRoadName = pt.roadName;
     if (dailyCurrentSpeed > dailyMaxSpeed) dailyMaxSpeed = dailyCurrentSpeed;
     setTextSafe('dailySpeedNum', dailyCurrentSpeed);
+  const arcEl = document.getElementById('dailySpeedArcPath');
+  if (arcEl) {
+    const pct = Math.min(1, Math.max(0, dailyCurrentSpeed) / 110);
+    arcEl.setAttribute('stroke-dashoffset', String(136 - 136 * pct));
+  }
     setTextSafe('dailyDistVal', dailyDistanceKm.toFixed(1) + ' km');
     setTextSafe('dailyMaxReachedVal', dailyMaxSpeed + ' km/h');
 
@@ -1168,4 +1200,10 @@ window.addEventListener('DOMContentLoaded', () => {
   renderRadarUI(RoadRadarEngine.getState(), cfg);
   startDailyGps();
   setInterval(updateDailyTimerUI, 1000);
+});
+
+window.addEventListener('beforeunload', () => {
+  if (window.RoadRadarEngine && RoadRadarEngine.getConfig().simActive) {
+    RoadRadarEngine.toggleSimulation();
+  }
 });

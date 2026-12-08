@@ -794,7 +794,7 @@ window.RoadRadarEngine = (() => {
       ? haversineMeters(state.lastQueryCoords.lat, state.lastQueryCoords.lon, lat, lon)
       : 9999;
 
-    if (movedDist > 120 || now - state.lastQueryTime > 12000) {
+    if (!cfg.simActive && (movedDist > 120 || now - state.lastQueryTime > 12000)) {
       state.lastQueryCoords = { lat, lon };
       state.lastQueryTime = now;
       await fetchOsmSegmentData(lat, lon, heading);
