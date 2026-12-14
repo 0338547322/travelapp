@@ -3281,3 +3281,72 @@ body.no-thumb-bar .tab-bar {
   font-size: 1.55rem !important;
   font-weight: 900 !important;
 }
+
+
+/* ==========================================================================
+   V46: ANTI-VIBRATION GLANCEABLE COCKPIT (TAB HÀNH TRÌNH)
+   ========================================================================== */
+#view-now .cockpit-hud .dest {
+  font-size: 1.75rem !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+#view-now .rv-from-line,
+#view-now .rv-purpose-full,
+#view-now .dest-wx-chip {
+  font-size: 0.92rem !important;
+  font-weight: 800 !important;
+}
+
+#view-now #hudSpeedVal {
+  font-size: 1.55rem !important;
+  font-weight: 900 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#view-now #hudTimerVal,
+#view-now .gauges .gauge b {
+  font-size: 1.38rem !important;
+  font-weight: 900 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+#view-now .gauges .gauge span {
+  font-size: 0.8rem !important;
+  font-weight: 800 !important;
+}
+
+#view-now #hudMiniLimitSign {
+  width: 46px !important;
+  height: 46px !important;
+  font-size: 1.25rem !important;
+  font-weight: 900 !important;
+  border-width: 4px !important;
+}
+
+#view-now .cockpit-radar-strip {
+  padding: 11px 12px !important;
+  border-width: 2px !important;
+}
+
+#view-now .crs-icon {
+  font-size: 1.45rem !important;
+}
+
+#view-now .crs-title {
+  font-size: 1.08rem !important;
+  font-weight: 900 !important;
+  line-height: 1.22 !important;
+}
+
+#view-now .crs-sub {
+  font-size: 0.88rem !important;
+  font-weight: 700 !important;
+}
+
+#view-now .cit-text {
+  font-size: 0.95rem !important;
+  font-weight: 800 !important;
+}

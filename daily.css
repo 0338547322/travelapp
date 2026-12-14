@@ -1018,3 +1018,147 @@ body.daily-mode[data-theme="light"] .veh-pill.active { color: #0d9488; }
   font-size: 0.8rem !important;
   font-weight: 700 !important;
 }
+
+
+/* ==========================================================================
+   V46: ANTI-VIBRATION GLANCEABLE DRIVING HUD (DAILY)
+   ========================================================================== */
+.hud-top-stack {
+  width: min(600px, calc(100vw - 12px)) !important;
+}
+
+.hud-dynamic-alert {
+  min-height: 56px !important;
+  height: auto !important;
+  padding: 8px 14px !important;
+  border-radius: 20px !important;
+  border-width: 2px !important;
+  background: rgba(6, 11, 20, 0.94) !important;
+}
+
+body.daily-mode[data-theme="light"] .hud-dynamic-alert {
+  background: rgba(255, 255, 255, 0.97) !important;
+}
+
+.hda-icon {
+  font-size: 1.45rem !important;
+}
+
+.hda-title {
+  font-size: 1.12rem !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0 !important;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+body.daily-mode[data-theme="light"] .hda-title {
+  text-shadow: none;
+}
+
+.hda-sub {
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: #e2e8f0 !important;
+}
+
+body.daily-mode[data-theme="light"] .hda-sub {
+  color: #334155 !important;
+}
+
+.hud-maneuver-card {
+  height: 58px !important;
+  padding: 0 12px !important;
+  border-width: 2px !important;
+}
+
+.hm-arrow {
+  width: 38px !important;
+  height: 38px !important;
+  font-size: 1.35rem !important;
+}
+
+.hm-dist {
+  font-size: 1.18rem !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-eta {
+  font-size: 0.82rem !important;
+}
+
+.hm-street {
+  font-size: 0.96rem !important;
+}
+
+.nav-bottom-sheet {
+  width: min(600px, calc(100vw - 12px)) !important;
+  padding: 10px 12px !important;
+  background: rgba(6, 11, 20, 0.94) !important;
+  border-width: 1.5px !important;
+}
+
+body.daily-mode[data-theme="light"] .nav-bottom-sheet {
+  background: rgba(255, 255, 255, 0.97) !important;
+}
+
+.cockpit-capsule-row {
+  min-height: 62px !important;
+  gap: 10px !important;
+}
+
+.csg-num {
+  font-size: 2.85rem !important;
+  font-weight: 900 !important;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+body.daily-mode[data-theme="light"] .csg-num {
+  text-shadow: none;
+}
+
+.csg-unit {
+  font-size: 0.78rem !important;
+  font-weight: 900 !important;
+}
+
+.vn-sign-max {
+  width: 58px !important;
+  height: 58px !important;
+  border-width: 5.5px !important;
+}
+
+.vn-sign-max b {
+  font-size: 1.65rem !important;
+  font-weight: 900 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.vn-sign-min {
+  width: 44px !important;
+  height: 44px !important;
+  border-width: 3px !important;
+}
+
+.vn-sign-min b {
+  font-size: 1.15rem !important;
+}
+
+.cms-quick-chip {
+  font-size: 0.84rem !important;
+  font-weight: 900 !important;
+  padding: 4px 10px !important;
+}
+
+.cap-sub-telemetry {
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  color: #cbd5e1 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+body.daily-mode[data-theme="light"] .cap-sub-telemetry {
+  color: #334155 !important;
+}
