@@ -3283,70 +3283,135 @@ body.no-thumb-bar .tab-bar {
 }
 
 
+
+
 /* ==========================================================================
-   V46: ANTI-VIBRATION GLANCEABLE COCKPIT (TAB HÀNH TRÌNH)
+   V47: ZERO-OVERLAP GLANCEABLE COCKPIT (TAB HÀNH TRÌNH)
    ========================================================================== */
+#view-now .rv-dest-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding-left: 2px !important;
+}
+
+#view-now .rv-dest-row .rv-dest-sonar {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  margin-top: 0 !important;
+  flex-shrink: 0 !important;
+}
+
 #view-now .cockpit-hud .dest {
-  font-size: 1.75rem !important;
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  font-size: 1.52rem !important;
   font-weight: 900 !important;
-  line-height: 1.2 !important;
+  line-height: 1.22 !important;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
 #view-now .rv-from-line,
 #view-now .rv-purpose-full,
 #view-now .dest-wx-chip {
-  font-size: 0.92rem !important;
+  font-size: 0.88rem !important;
   font-weight: 800 !important;
 }
 
+/* Fix Gauge 1 overlap: anchor speed limit sign cleanly at top-right & keep speed text clear below */
+#view-now .gauges .gauge.is-speed-gauge {
+  padding-top: 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+}
+
+#view-now .gauges .gauge.is-speed-gauge .gauge-arc {
+  max-width: 68px !important;
+  margin-right: 26px !important;
+}
+
+#view-now #hudMiniLimitSign {
+  position: absolute !important;
+  top: 5px !important;
+  right: 5px !important;
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 0.92rem !important;
+  font-weight: 900 !important;
+  border-width: 3.2px !important;
+  z-index: 3 !important;
+}
+
 #view-now #hudSpeedVal {
-  font-size: 1.55rem !important;
+  font-size: 1.32rem !important;
   font-weight: 900 !important;
   font-variant-numeric: tabular-nums;
+  line-height: 1.15 !important;
+  margin-top: 2px !important;
 }
 
 #view-now #hudTimerVal,
 #view-now .gauges .gauge b {
-  font-size: 1.38rem !important;
+  font-size: 1.32rem !important;
   font-weight: 900 !important;
   font-variant-numeric: tabular-nums;
 }
 
 #view-now .gauges .gauge span {
-  font-size: 0.8rem !important;
+  font-size: 0.78rem !important;
   font-weight: 800 !important;
 }
 
-#view-now #hudMiniLimitSign {
-  width: 46px !important;
-  height: 46px !important;
-  font-size: 1.25rem !important;
-  font-weight: 900 !important;
-  border-width: 4px !important;
-}
-
+/* Reflow Radar Strip into clean 2-row card so alert text gets full width and never truncates */
 #view-now .cockpit-radar-strip {
+  display: grid !important;
+  grid-template-columns: auto 1fr !important;
+  grid-template-rows: auto auto !important;
+  grid-template-areas:
+    "icon main"
+    "acts acts" !important;
+  align-items: center !important;
+  gap: 8px 10px !important;
   padding: 11px 12px !important;
   border-width: 2px !important;
 }
 
 #view-now .crs-icon {
+  grid-area: icon !important;
   font-size: 1.45rem !important;
 }
 
+#view-now .crs-main {
+  grid-area: main !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
 #view-now .crs-title {
-  font-size: 1.08rem !important;
+  font-size: 1.05rem !important;
   font-weight: 900 !important;
-  line-height: 1.22 !important;
+  line-height: 1.24 !important;
 }
 
 #view-now .crs-sub {
-  font-size: 0.88rem !important;
+  font-size: 0.86rem !important;
   font-weight: 700 !important;
 }
 
+#view-now .crs-actions {
+  grid-area: acts !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  padding-top: 6px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
 #view-now .cit-text {
-  font-size: 0.95rem !important;
+  font-size: 0.92rem !important;
   font-weight: 800 !important;
 }
