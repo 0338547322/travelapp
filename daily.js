@@ -188,7 +188,9 @@ let navState = {
   totalDistMeters: 0,
   totalDurationSec: 0,
   lastRerouteAt: 0,
-  lastSpokenStepIdx: -1
+  lastSpokenStepIdx: -1,
+  currentStepIdx: 1,
+  arrivedAnnounced: false
 };
 let searchDebounceTimer = null;
 
@@ -270,20 +272,35 @@ function showToast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
+let dailyTtsWatchdog = null;
 function speakDailyVi(text, force = false) {
   const cfg = RoadRadarEngine.getConfig();
   if (!cfg.voiceEnabled && !force) return;
   if (!('speechSynthesis' in window)) return;
   try {
+    if (dailyTtsWatchdog) { clearTimeout(dailyTtsWatchdog); dailyTtsWatchdog = null; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'vi-VN';
-    u.rate = 1.05;
+    u.rate = 1.06;
     const voices = window.speechSynthesis.getVoices();
     const vi = voices.find(v => v.lang.toLowerCase().includes('vi'));
     if (vi) u.voice = vi;
+    u.onend = () => { if (dailyTtsWatchdog) { clearTimeout(dailyTtsWatchdog); dailyTtsWatchdog = null; } };
+    u.onerror = () => { if (dailyTtsWatchdog) { clearTimeout(dailyTtsWatchdog); dailyTtsWatchdog = null; } };
+    dailyTtsWatchdog = setTimeout(() => {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      dailyTtsWatchdog = null;
+    }, 9000);
     window.speechSynthesis.speak(u);
   } catch (e) {}
+}
+
+function handleDestSearchKeydown(event) {
+  if (event && event.key === 'Enter') {
+    event.preventDefault();
+    triggerDestSearchNow();
+  }
 }
 
 // ==========================================================================
@@ -475,6 +492,9 @@ async function calculateOsrmRoute(startLat, startLon, destLat, destLon, isStart 
     navState.totalDurationSec = route.duration;
     navState.routeCoords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
     navState.steps = (route.legs && route.legs[0] && route.legs[0].steps) ? route.legs[0].steps : [];
+    navState.currentStepIdx = navState.steps.length > 1 ? 1 : 0;
+    navState.lastSpokenStepIdx = -1;
+    navState.arrivedAnnounced = false;
     navState.lastRerouteAt = Date.now();
 
     routeGeoJsonData = {
@@ -533,19 +553,28 @@ function updateTurnByTurnProgress(curLat, curLon, isInitial = false) {
     setTextSafe('turnDistText', 'Đã đến nơi!');
     setTextSafe('turnInstructionText', navState.destName);
     setTextSafe('turnEtaStrip', 'Hoàn thành hành trình');
-    speakDailyVi(`Bạn đã đến điểm đến ${navState.destName}.`, true);
+    if (!navState.arrivedAnnounced) {
+      navState.arrivedAnnounced = true;
+      speakDailyVi(`Bạn đã đến điểm đến ${navState.destName}.`, true);
+    }
     return;
   }
 
-  let nextStepIdx = 0;
-  for (let i = 0; i < navState.steps.length; i++) {
-    const [mLon, mLat] = navState.steps[i].maneuver.location;
-    const d = calcDistMetersSimple(curLat, curLon, mLat, mLon);
-    if (d > 25) {
-      nextStepIdx = i;
+  let idx = Math.max(navState.steps.length > 1 ? 1 : 0, navState.currentStepIdx || 0);
+  if (idx >= navState.steps.length) idx = navState.steps.length - 1;
+  while (idx < navState.steps.length - 1) {
+    const [mLon, mLat] = navState.steps[idx].maneuver.location;
+    const dCurr = calcDistMetersSimple(curLat, curLon, mLat, mLon);
+    const [nLon, nLat] = navState.steps[idx + 1].maneuver.location;
+    const dNext = calcDistMetersSimple(curLat, curLon, nLat, nLon);
+    if (dCurr <= 28 || (dNext < dCurr && dCurr < 90)) {
+      idx++;
+    } else {
       break;
     }
   }
+  navState.currentStepIdx = idx;
+  const nextStepIdx = idx;
 
   const step = navState.steps[nextStepIdx];
   const [stepLon, stepLat] = step.maneuver.location;
@@ -1135,14 +1164,17 @@ function renderRadarUI(st, cfg) {
   setTextSafe('dailySpeedRuleHint', st.sourceLabel);
   SmartMarqueeEngine.refreshAll();
 
+  const signMaxBox = document.getElementById('signMaxBox');
   const signMaxVal = document.getElementById('signMaxVal');
-  if (signMaxVal) { if (st.maxSpeed === 0 && st.roadType === 'motorway') {
-    signMaxVal.textContent = 'CẤM';
-    signMaxVal.style.fontSize = '0.74rem';
-  } else {
-    signMaxVal.textContent = st.maxSpeed || '--';
-    signMaxVal.style.fontSize = '1.08rem';
-  } }
+  if (signMaxVal) {
+    if (st.maxSpeed === 0 && st.roadType === 'motorway') {
+      signMaxVal.textContent = 'CẤM';
+      if (signMaxBox) signMaxBox.classList.add('is-ban');
+    } else {
+      signMaxVal.textContent = st.maxSpeed || '--';
+      if (signMaxBox) signMaxBox.classList.remove('is-ban');
+    }
+  }
 
   const signMinBox = document.getElementById('signMinBox');
   if (signMinBox) { if (st.minSpeed > 0) {
@@ -1237,7 +1269,10 @@ function renderRadarUI(st, cfg) {
       setTextSafe('hdaSub', `🛣️ ${st.roadName} · ${st.roadStructureLabel}`);
       if (hdaBadge) { hdaBadge.style.display = 'none'; }
     }
+    const hasPriority = hda.classList.contains('is-danger') || hda.classList.contains('is-amber');
+    document.body.classList.toggle('has-priority-alert', hasPriority);
   }
+  SmartMarqueeEngine.refreshAll();
 }
 
 function updateDailyTimerUI() {
@@ -1373,7 +1408,24 @@ window.addEventListener('DOMContentLoaded', () => {
   RoadRadarEngine.subscribe(renderRadarUI);
   renderRadarUI(RoadRadarEngine.getState(), cfg);
   startDailyGps();
-  setInterval(updateDailyTimerUI, 1000);
+  setInterval(() => {
+    updateDailyTimerUI();
+    if (!RoadRadarEngine.getConfig().simActive && lastGpsFixTime > 0 && Date.now() - lastGpsFixTime > 10000 && dailyCurrentSpeed > 0) {
+      dailyCurrentSpeed = 0;
+      smoothedFallbackSpeed = 0;
+      setTextSafe('dailySpeedNum', '0');
+      setTextSafe('hdaSub', '🛰️ Tín hiệu GPS gián đoạn (Hầm / Cầu vượt)...');
+    }
+  }, 1000);
+
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && dailyWakeLock && 'wakeLock' in navigator) {
+      try {
+        dailyWakeLock = await navigator.wakeLock.request('screen');
+        setTextSafe('dailyWakeBtn', '🔆 Đang sáng');
+      } catch (e) {}
+    }
+  });
 });
 
 window.addEventListener('beforeunload', () => {

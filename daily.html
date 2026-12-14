@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
-  <link rel="stylesheet" href="style.css?v=47" />
-  <link rel="stylesheet" href="daily.css?v=47" />
+  <link rel="stylesheet" href="style.css?v=48" />
+  <link rel="stylesheet" href="daily.css?v=48" />
 </head>
 
 <body class="daily-mode" data-theme="dark">
@@ -73,7 +73,7 @@
           placeholder="Nhập điểm đến hoặc chạm bản đồ..."
           autocomplete="off"
           oninput="onDestSearchInput(this.value)"
-          onkeydown="if(event.key==='Enter') triggerDestSearchNow()"
+          onkeydown="handleDestSearchKeydown(event)"
         />
         <button type="button" id="clearDestBtn" class="hud-clear-btn" style="display:none;" onclick="clearActiveNavigation()" title="Hủy dẫn đường">✕</button>
         <button type="button" class="hud-close-search-btn" onclick="toggleCompactSearch(false)" title="Thu gọn tìm kiếm">▲</button>
@@ -304,8 +304,8 @@
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-  <script src="radar-engine.js?v=47"></script>
-  <script src="daily.js?v=47"></script>
+  <script src="radar-engine.js?v=48"></script>
+  <script src="daily.js?v=48"></script>
 </body>
 
 </html>

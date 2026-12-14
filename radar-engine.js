@@ -164,6 +164,7 @@ window.RoadRadarEngine = (() => {
     osmCameras: [],
     osmHazards: [],
     osmLastStatus: 'ready',
+    customZoneOverrideUntil: 0,
     currentCoords: null,
     lastQueryCoords: null,
     lastQueryTime: 0,
@@ -718,7 +719,7 @@ window.RoadRadarEngine = (() => {
       state.roadName = (t.ref && t.name && !t.name.includes(t.ref)) ? `${t.name} (${t.ref})` : rawName;
       state._lastWayTags = t;
 
-      if (cfg.autoZone) {
+      if (cfg.autoZone && Date.now() > (state.customZoneOverrideUntil || 0)) {
         const explicitSpeedNum = parseSpeedNumber(t.maxspeed);
         const corr = matchCorridorByCoordsOrTags(lat, lon, t);
         if (t['zone:maxspeed'] === 'VN:urban' || t['source:maxspeed'] === 'VN:urban') {
@@ -815,8 +816,10 @@ window.RoadRadarEngine = (() => {
 
       if (pin.type === 'urban_in' && dist < 140) {
         cfg.isUrban = true;
+        state.customZoneOverrideUntil = Date.now() + 15 * 60 * 1000;
       } else if (pin.type === 'urban_out' && dist < 140) {
         cfg.isUrban = false;
+        state.customZoneOverrideUntil = Date.now() + 15 * 60 * 1000;
       } else if (pin.type === 'sign' && dist < bestSignDist) {
         bestSignDist = dist;
         activeSign = { ...pin, distMeters: dist };

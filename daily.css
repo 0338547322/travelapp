@@ -1251,3 +1251,18 @@ body.daily-mode[data-theme="light"] .csg-num {
 body.daily-mode[data-theme="light"] .cap-sub-telemetry {
   color: #334155 !important;
 }
+
+
+/* ==========================================================================
+   V48 QA PATCHES: BAN SIGN FIT + NON-COLLIDING ALERT VS TURN BANNER
+   ========================================================================== */
+body.daily-mode.is-nav-routing:has(.hud-dynamic-alert.is-danger) .hud-maneuver-card,
+body.daily-mode.is-nav-routing:has(.hud-dynamic-alert.is-amber) .hud-maneuver-card,
+body.daily-mode.has-priority-alert .hud-maneuver-card {
+  display: none !important;
+}
+
+.vn-sign-max.is-ban b {
+  font-size: 0.94rem !important;
+  letter-spacing: -0.03em !important;
+}

@@ -3415,3 +3415,14 @@ body.no-thumb-bar .tab-bar {
   font-size: 0.92rem !important;
   font-weight: 800 !important;
 }
+
+
+/* ==========================================================================
+   V48 QA PATCHES: GLOVE-FRIENDLY PRIMARY ACTIONS IN TAB HÀNH TRÌNH
+   ========================================================================== */
+#view-now .cockpit-primary-actions .btn {
+  min-height: 52px !important;
+  font-size: 1.02rem !important;
+  font-weight: 900 !important;
+  border-radius: 15px !important;
+}

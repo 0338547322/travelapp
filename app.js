@@ -1068,10 +1068,13 @@ function initApp() {
     fetchDestWeather(11.9404, 108.4583, 'Đà Lạt');
   }
 
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener('visibilitychange', async () => {
     if (!document.hidden) {
       if (currentTab === 'now') updateLegTimer();
       checkInAppAlarms();
+      if (wakeLockSentinel && 'wakeLock' in navigator) {
+        try { wakeLockSentinel = await navigator.wakeLock.request('screen'); } catch (e) {}
+      }
     }
   });
 
@@ -1343,10 +1346,16 @@ function buildWeatherTransitionAlert() {
   return alerts.join(' ');
 }
 
+let lastSpokenWeatherSig = '';
 function evaluateWeatherTransition(shouldSpeak) {
   if (!userPrefs.ai.dualWeather) return;
   const alertMsg = buildWeatherTransitionAlert();
-  if (alertMsg && shouldSpeak) speakVietnamese(alertMsg, false);
+  if (!alertMsg) return;
+  const sig = `${destWeather.place}|${alertMsg}`;
+  if (shouldSpeak || (currentTab === 'now' && sig !== lastSpokenWeatherSig)) {
+    lastSpokenWeatherSig = sig;
+    speakVietnamese(alertMsg, false);
+  }
 }
 
 /* ==========================================================================
@@ -2450,6 +2459,8 @@ function updateCockpitRadarWidget() {
     if (subEl) subEl.textContent = `🛣️ ${r.roadName} · ${r.isUrban ? 'Khu dân cư' : 'Ngoài ĐT'}`;
   SmartMarqueeEngine.refreshAll(strip);
   }
+
+  SmartMarqueeEngine.refreshAll();
 }
 
 function cycleCockpitVehicle() {
