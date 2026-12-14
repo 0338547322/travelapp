@@ -83,6 +83,28 @@ const OVERPASS_ENDPOINTS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
 ];
 
+// Cơ sở dữ liệu hành lang tuyến quốc lộ / cao tốc Việt Nam (bổ trợ tức thì khi OSM thiếu tag maxspeed hoặc mất sóng 4G)
+const VN_CORRIDOR_PROFILES = [
+  { id: 'ql1a_tg_la', name: 'Quốc lộ 1A (Tiền Giang – Long An)', refMatch: /QL\s*1A?|AH\s*1/i, latMin: 10.22, latMax: 10.68, lonMin: 105.85, lonMax: 106.56, divided: true, defaultUrban: false },
+  { id: 'ql1a_hcm_binhchanh', name: 'Quốc lộ 1A (Bình Chánh – TP.HCM)', refMatch: /QL\s*1A?|AH\s*1|Kinh Dương Vương|Lê Khả Phiêu/i, latMin: 10.68, latMax: 10.89, lonMin: 106.55, lonMax: 106.82, divided: true, defaultUrban: true },
+  { id: 'ql50_tg_hcm', name: 'Quốc lộ 50 (Tiền Giang – Cần Giuộc – TP.HCM)', refMatch: /QL\s*50/i, latMin: 10.30, latMax: 10.74, lonMin: 106.35, lonMax: 106.72, divided: false, defaultUrban: false },
+  { id: 'nvl_vvk_hcm', name: 'Đại lộ Nguyễn Văn Linh / Võ Văn Kiệt', refMatch: /Nguyễn Văn Linh|Võ Văn Kiệt|Mai Chí Thọ/i, latMin: 10.70, latMax: 10.81, lonMin: 106.58, lonMax: 106.78, divided: true, defaultUrban: true },
+  { id: 'ct01_tlt', name: 'Cao tốc TP.HCM – Trung Lương (CT.01)', refMatch: /CT\.?\s*01|Trung Lương/i, latMin: 10.38, latMax: 10.71, lonMin: 106.32, lonMax: 106.60, divided: true, defaultUrban: false, isMotorway: true },
+  { id: 'ql20_dn_ld', name: 'Quốc lộ 20 (Đồng Nai – Lâm Đồng)', refMatch: /QL\s*20/i, latMin: 10.94, latMax: 11.95, lonMin: 107.05, lonMax: 108.50, divided: false, defaultUrban: false },
+  { id: 'ql51_dn_brvt', name: 'Quốc lộ 51 (Biên Hòa – Vũng Tàu)', refMatch: /QL\s*51/i, latMin: 10.45, latMax: 10.94, lonMin: 106.88, lonMax: 107.18, divided: true, defaultUrban: false }
+];
+
+function matchCorridorByCoordsOrTags(lat, lon, tags) {
+  const refStr = tags ? `${tags.ref || ''} ${tags.name || ''} ${tags['alt_name'] || ''}` : '';
+  for (const c of VN_CORRIDOR_PROFILES) {
+    const inBox = lat >= c.latMin && lat <= c.latMax && lon >= c.lonMin && lon <= c.lonMax;
+    if (!inBox) continue;
+    if (refStr.trim() && c.refMatch.test(refStr)) return c;
+    if (!tags && (c.id === 'ql1a_tg_la' || c.id === 'ql1a_hcm_binhchanh')) return c;
+  }
+  return null;
+}
+
 // Bảng tra cứu mức phạt vượt tốc độ theo Nghị định 168/2024/NĐ-CP (hiệu lực từ 01/01/2025)
 const DECREE_168_FINES = {
   moto: [
@@ -364,13 +386,17 @@ window.RoadRadarEngine = (() => {
 
   function detectDividedStructure(tags) {
     if (!tags) return cfg.isDividedRoad;
-    if (tags.dual_carriageway === 'yes' || tags.divider === 'yes' || tags.separation === 'yes') return true;
+    if (tags.dual_carriageway === 'yes' || tags.divider === 'yes' || tags.separation === 'yes' || tags.segregated === 'yes') return true;
     const lanes = parseInt(tags.lanes, 10) || 0;
     if (tags.oneway === 'yes') {
       if (lanes >= 2) return true;
-      if (['trunk', 'primary', 'secondary'].includes(tags.highway)) return true;
+      if (['motorway', 'trunk', 'primary', 'secondary'].includes(tags.highway)) return true;
     }
     if (lanes >= 4 && tags.oneway !== 'yes') return true;
+    if (state.currentCoords) {
+      const corr = matchCorridorByCoordsOrTags(state.currentCoords.lat, state.currentCoords.lon, tags);
+      if (corr && corr.divided && ['trunk', 'primary'].includes(tags.highway)) return true;
+    }
     return false;
   }
 
@@ -534,18 +560,35 @@ window.RoadRadarEngine = (() => {
     return null;
   }
 
+  function applyOfflineCorridorFallback(lat, lon) {
+    const corr = matchCorridorByCoordsOrTags(lat, lon, null);
+    if (!corr) return;
+    state.roadName = corr.name;
+    state.roadType = corr.isMotorway ? 'motorway' : 'primary';
+    if (cfg.autoZone) cfg.isUrban = corr.defaultUrban;
+    cfg.isDividedRoad = corr.divided;
+    const synthTags = {
+      highway: corr.isMotorway ? 'motorway' : 'primary',
+      ref: corr.id.toUpperCase(),
+      name: corr.name,
+      dual_carriageway: corr.divided ? 'yes' : 'no'
+    };
+    state._lastWayTags = synthTags;
+    recomputeLimitsFromTags(synthTags);
+  }
+
   let osmInFlight = false;
   let osmBackoffUntil = 0;
   const osmGridCache = new Map();
 
   async function fetchOsmSegmentData(lat, lon, heading) {
     const nowTs = Date.now();
-    const cellKey = `${lat.toFixed(2)}_${lon.toFixed(2)}`;
+    const cellKey = `${lat.toFixed(3)}_${lon.toFixed(3)}`;
     if (osmInFlight) return;
-    if (nowTs < osmBackoffUntil && osmGridCache.has(cellKey)) {
-      data = osmGridCache.get(cellKey);
+    if (nowTs < osmBackoffUntil && !osmGridCache.has(cellKey)) {
+      applyOfflineCorridorFallback(lat, lon);
+      return;
     }
-    if (nowTs < osmBackoffUntil && !osmGridCache.has(cellKey)) return;
     osmInFlight = true;
     state.osmLastStatus = 'fetching';
     try {
@@ -591,6 +634,7 @@ window.RoadRadarEngine = (() => {
 
     if (!data || !Array.isArray(data.elements)) {
       state.osmLastStatus = 'offline';
+      applyOfflineCorridorFallback(lat, lon);
       return;
     }
     state.osmLastStatus = 'ok';
@@ -649,7 +693,7 @@ window.RoadRadarEngine = (() => {
         }
       }
 
-      if (minSegDist > 45) continue;
+      if (minSegDist > 85) continue;
 
       let score = minSegDist;
       if (typeof heading === 'number' && !isNaN(heading) && matchedSegBearing !== null) {
@@ -657,7 +701,7 @@ window.RoadRadarEngine = (() => {
         const alignedDiff = w.tags.oneway === 'yes' ? diff : Math.min(diff, 180 - diff);
         score += alignedDiff * 0.35;
       }
-      if (['motorway', 'trunk', 'primary'].includes(w.tags.highway)) score -= 4;
+      if (['motorway', 'trunk', 'primary'].includes(w.tags.highway)) score -= 6;
 
       if (score < bestScore) {
         bestScore = score;
@@ -675,13 +719,22 @@ window.RoadRadarEngine = (() => {
       state._lastWayTags = t;
 
       if (cfg.autoZone) {
+        const explicitSpeedNum = parseSpeedNumber(t.maxspeed);
+        const corr = matchCorridorByCoordsOrTags(lat, lon, t);
         if (t['zone:maxspeed'] === 'VN:urban' || t['source:maxspeed'] === 'VN:urban') {
           cfg.isUrban = true;
         } else if (t['zone:maxspeed'] === 'VN:rural' || t['source:maxspeed'] === 'VN:rural') {
           cfg.isUrban = false;
+        } else if (explicitSpeedNum && explicitSpeedNum >= 70) {
+          cfg.isUrban = false;
+        } else if (explicitSpeedNum && explicitSpeedNum <= 50 && ['trunk', 'primary', 'secondary'].includes(t.highway)) {
+          cfg.isUrban = true;
+        } else if (['motorway', 'trunk', 'primary'].includes(t.highway)) {
+          const innerCityPlace = urbanPlaces.some(p => p.tags && (p.tags.place === 'city' || p.tags.place === 'town'));
+          cfg.isUrban = corr ? corr.defaultUrban : innerCityPlace;
         } else {
-          const hasUrbanEvidence = urbanPolys.length > 0 || urbanPlaces.length > 0 || t.lit === 'yes' || t.highway === 'residential';
-          cfg.isUrban = hasUrbanEvidence;
+          const resPolys = urbanPolys.filter(u => u.tags && u.tags.landuse === 'residential');
+          cfg.isUrban = resPolys.length > 0 || t.highway === 'residential';
         }
       }
 
@@ -718,6 +771,8 @@ window.RoadRadarEngine = (() => {
           }
         }
       }
+    } else {
+      applyOfflineCorridorFallback(lat, lon);
     }
     } finally {
       osmInFlight = false;

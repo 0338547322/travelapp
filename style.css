@@ -3233,3 +3233,51 @@ body.no-thumb-bar .tab-bar {
 #timelineContainer .dh:first-child {
   margin-top: 6px !important;
 }
+
+
+/* ==========================================================================
+   V45: GLANCEABLE FOCUS COCKPIT & HIGH-CONTRAST ROAD ALERTS (TAB HÀNH TRÌNH)
+   ========================================================================== */
+#view-now .cockpit-hud .dest {
+  font-size: 1.62rem !important;
+  font-weight: 900 !important;
+  line-height: 1.18 !important;
+}
+
+#view-now .cockpit-hud .route-sub {
+  font-size: 0.94rem !important;
+  font-weight: 700 !important;
+}
+
+#view-now .cockpit-hud .telemetry-val {
+  font-size: 1.32rem !important;
+  font-weight: 900 !important;
+}
+
+#view-now .cockpit-hud .telemetry-lbl {
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+}
+
+#view-now .ai-alert-banner,
+#view-now .road-guard-banner,
+#view-now .safety-alert-card {
+  font-size: 0.98rem !important;
+  font-weight: 800 !important;
+  line-height: 1.32 !important;
+  padding: 11px 13px !important;
+}
+
+#view-now .speed-limit-badge,
+#view-now .hud-speed-sign {
+  min-width: 48px !important;
+  min-height: 48px !important;
+  font-size: 1.28rem !important;
+  font-weight: 900 !important;
+  border-width: 4px !important;
+}
+
+#view-now .live-speed-val {
+  font-size: 1.55rem !important;
+  font-weight: 900 !important;
+}
